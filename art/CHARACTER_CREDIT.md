@@ -12,3 +12,6 @@ V6 uses a closed-mouth front portrait and an AI-generated directional atlas deri
 
 ## Four Seasons
 The four outfits in season_walk.png and the blink, push and cheer sheets were made with OpenAI image generation using the original project portrait as the starting point. The scenery sheet was generated for this chapter. The game uses the sheets directly, renders the board and portrait in sync and retains the existing workshop crate, wall and plank designs.
+
+## Two Lamps
+Ayu is a new original lantern mechanic created for this chapter. Her copper bob, brass goggles, yellow scarf and plum jacket contrast with Xiaohe's long blue-green hair and orange flower. The four poses in ayu.png were made with OpenAI image generation using the project's seasonal character art as a style reference. lantern_shop.png is a new AI-assisted original environment for the river workshop. Neither file uses art from the games discussed in the design notes.

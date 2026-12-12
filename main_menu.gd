@@ -160,7 +160,7 @@ func _draw_button_marks(item: Button) -> void:
 		item.draw_style_box(gold, r.grow(4))
 		# the ▶ marker: inside on menu buttons, outside the left edge on map cards
 		var mid = r.size.y / 2.0
-		var x0 = -18.0 if item.get_meta("card", false) else 18.0
+		var x0 = -18.0 if item.get_meta("card", false) else (5.0 if item.get_meta("story",false) else 18.0)
 		item.draw_colored_polygon(PackedVector2Array([Vector2(x0, mid - 8), Vector2(x0 + 11, mid), Vector2(x0, mid + 8)]), FOCUS_GOLD)
 
 func _build_menu() -> void:
@@ -200,9 +200,11 @@ func _build_menu() -> void:
 	choices.add_child(button("关卡编辑器 · 有未保存草稿" if DraftRecovery.has_draft() else "关卡编辑器", _open_editor, 58))
 	var stories = HBoxContainer.new()
 	choices.add_child(stories)
-	for chapter in [["四季行囊", "res://seasons.tscn"], ["雪夜邮局", "res://mail.tscn"]]:
+	for chapter in [["四季行囊", "res://seasons.tscn"], ["雪夜邮局", "res://mail.tscn"], ["两盏灯", "res://duet/game.tscn"]]:
 		var scene = chapter[1]
 		var entry = button(chapter[0], func(): get_tree().change_scene_to_file(scene), 52)
+		entry.add_theme_font_size_override("font_size", 17)
+		entry.set_meta("story", true)
 		entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		stories.add_child(entry)
 	# V7.11: a browser tab cannot be closed by the game, so Web builds have no quit button.
@@ -216,11 +218,24 @@ func _build_menu() -> void:
 		portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		portrait.texture = load("res://art/player.png")
 		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		portrait.position = Vector2(880, 536)
-		portrait.size = Vector2(120, 152)
+		portrait.position = Vector2(874, 557)
+		portrait.size = Vector2(104, 131)
 		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(portrait)
+		# The two couriers return together. The lamp maker celebrates a finished shop.
+		var diary = ConfigFile.new()
+		var lit = diary.load("user://duet.cfg") == OK
+		for i in 6:
+			lit = lit and int(diary.get_value("steps",str(i),0)) > 0
+		var frame = AtlasTexture.new()
+		frame.atlas = preload("res://art/ayu.png")
+		frame.region = Rect2(902,0,430,887) if lit else Rect2(8,0,419,887)
+		var partner = portrait.duplicate()
+		partner.texture = frame
+		partner.position = Vector2(962,551)
+		partner.size = Vector2(65,137)
+		add_child(partner)
 	# Menu tidy (post-exam): the developer summary line ("N 张主线工单 + N 张实验委托 / …") is gone;
 	# footer_label stays null. The facilitator line below still uses that spot when the log is on.
 	# V7.11: facilitator-only indicator; players never see it unless the log was turned on.
