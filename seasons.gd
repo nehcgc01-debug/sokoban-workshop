@@ -60,11 +60,18 @@ var actor = preload("res://season_actor.gd").new()
 
 func _ready():
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	initial_stage()
+	build_controls()
+	start(stage)
+
+func initial_stage():
 	var status = records.load(SAVE)
 	if status != OK and status != ERR_FILE_NOT_FOUND:
 		warning = "记录读取失败，本次仅临时保存"
 	while stage < 11 and best(stage):
 		stage += 1
+
+func build_controls():
 	for i in 4:
 		button(["春","夏","秋","冬"][i], 716+i*98, 31, 90, visit.bind(i))
 	for i in 3:
@@ -76,7 +83,6 @@ func _ready():
 	button("重来 R",980,520,118,restart)
 	button("返回工坊",716,635,164,leave)
 	button("下一站",890,635,208,advance)
-	start(stage)
 
 func button(title,x,y,w,action):
 	var b = Button.new()
@@ -114,8 +120,14 @@ func start(index):
 	suit = season
 	restart()
 
+func puzzle():
+	return PUZZLES[stage]
+
+func save_record():
+	return records.save(SAVE)
+
 func restart():
-	player = PUZZLES[stage][0].find("@")
+	player = puzzle()[0].find("@")
 	boxes.clear()
 	for i in 63:
 		if tile(i) == "$":
@@ -168,7 +180,7 @@ func advance():
 			start(stage+1)
 
 func tile(i):
-	return PUZZLES[stage][0][i]
+	return puzzle()[0][i]
 
 func empty(i):
 	return tile(i) != "#" and i not in boxes
@@ -225,7 +237,7 @@ func step(key):
 		AudioService.play_effect("win")
 		if not best(stage) or history.size() < best(stage):
 			records.set_value("steps",str(stage),history.size())
-			if warning.is_empty() and records.save(SAVE) != OK:
+			if warning.is_empty() and save_record() != OK:
 				warning = "记录写入失败，本次仅临时保存"
 	elif boxes != history.back()[1]:
 		AudioService.play_effect("push")
@@ -245,7 +257,7 @@ func undo():
 
 func help():
 	var path = ""
-	var route = PUZZLES[stage][1]
+	var route = puzzle()[1]
 	for turn in history:
 		if turn[4] != turn[4].to_upper() and turn[3] != season:
 			path += "?"
@@ -394,12 +406,7 @@ func _draw():
 			pos.y -= 27*stride
 	var pushing = walking and boxes != history.back()[1]
 	actor.paint(self,pos-Vector2(0,7),83.0,suit,clock,preview_face,stride,armed or pushing,won and not walking)
-	for i in 12:
-		var center = Vector2(384+i*23+floori(i/3.0)*8,667)
-		draw_circle(center,6,Color(TINT[floori(i/3.0)]),best(i)>0, -1 if best(i)>0 else 1.5)
-		if i == stage:
-			draw_circle(center,10,Color.WHITE,false,1.5)
-	ink(55,675,"步数  %d     最佳  %s     参考  %d" % [history.size(),str(best(stage)) if best(stage) else "—",PUZZLES[stage][1].length()],20)
+	draw_score()
 	# The travel picture uses the current location even in a borrowed outfit.
 	panel(Rect2(723,127,386,250),"473222","eccc93",4)
 	draw_texture_rect_region(SCENERY,Rect2(726,130,380,244),source)
@@ -407,4 +414,15 @@ func _draw():
 	ink(729,414,CLOTHES[suit],23,TINT[suit])
 	ink(729,450,ACTIONS[suit],18)
 	ink(727,590,"送达  ·  "+NOTES[stage][1] if won else ("选方向施展，白点为人物落脚处" if armed else "方向键 / WASD 移动，箱子推入金环"),17,accent)
+	draw_footer()
+
+func draw_footer():
 	ink(727,618,warning if warning else (message if message else "1–4 选季节    [  ] 切关    Esc 返回"),17)
+
+func draw_score():
+	for i in 12:
+		var center = Vector2(384+i*23+floori(i/3.0)*8,667)
+		draw_circle(center,6,Color(TINT[floori(i/3.0)]),best(i)>0, -1 if best(i)>0 else 1.5)
+		if i == stage:
+			draw_circle(center,10,Color.WHITE,false,1.5)
+	ink(55,675,"步数  %d     最佳  %s     参考  %d" % [history.size(),str(best(stage)) if best(stage) else "—",puzzle()[1].length()],20)
