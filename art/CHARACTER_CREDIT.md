@@ -9,3 +9,6 @@ V4 revision removes the headband at the user’s request and retains the orange 
 V5 uses the user-requested turquoise-to-blue gradient hair revision, without a headband. Mipmap filtering improves readability at gameplay scale.
 
 V6 uses a closed-mouth front portrait and an AI-generated directional atlas derived from the same approved character design. Right, back and left poses are static images. Walking, leaning and sweat/exertion feedback are drawn procedurally in code, not hand-drawn frame-by-frame animations. The generated direction poses are approximations of the design, not a perfectly registered production animation rig.
+
+## Four Seasons
+The four outfits in season_walk.png and the blink, push and cheer sheets were made with OpenAI image generation using the original project portrait as the starting point. The scenery sheet was generated for this chapter. The game uses the sheets directly, renders the board and portrait in sync and retains the existing workshop crate, wall and plank designs.

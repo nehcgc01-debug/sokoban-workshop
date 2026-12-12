@@ -19,7 +19,10 @@ const CLOTHES = ["园丁围裙","水手短衫","背带工装","针织斗篷"]
 const ACTIONS = ["退一步，拉动身后的箱子","跨过面前一只箱子","把相邻两箱一起推一格","滑推至金环或障碍前"]
 const TINT = ["97d59a","79d9ec","ffb865","c4bcff"]
 const SKY = ["203e36","14384b","492f2a","282d4c"]
-const FLOOR = ["94bda1","8bbdc7","d2ac7f","a9b6d2"]
+const SCENERY = preload("res://art/season_scenery.png")
+const WALL = preload("res://art/wall.svg")
+const PLANK = preload("res://art/floor.svg")
+const CRATE = preload("res://art/crate.svg")
 const NOTES = [
 	["第一盆薄荷","你留的那枝薄荷，今天冒芽了。"],
 	["留给燕子的窗","挪开花盆，燕子又飞了回来。"],
@@ -56,32 +59,41 @@ var drag = Vector2.ZERO
 var actor = preload("res://season_actor.gd").new()
 
 func _ready():
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var status = records.load(SAVE)
 	if status != OK and status != ERR_FILE_NOT_FOUND:
 		warning = "记录读取失败，本次仅临时保存"
 	while stage < 11 and best(stage):
 		stage += 1
 	for i in 4:
-		button(["春","夏","秋","冬"][i], 716+i*98, 54, 90, visit.bind(i))
+		button(["春","夏","秋","冬"][i], 716+i*98, 31, 90, visit.bind(i))
 	for i in 3:
-		button("",716+i*131,112,122,choose.bind(i))
-	button("换装 Q",967,203,131,change)
-	button("",716,338,382,toggle)
-	button("提示 H",716,475,118,help)
-	button("撤销 Z",848,475,118,undo)
-	button("重来 R",980,475,118,restart)
-	button("返回工坊",716,606,164,leave)
-	button("下一站",890,606,208,advance)
+		button("",716+i*131,78,122,choose.bind(i))
+	button("换装 Q",976,385,122,change)
+	button("",716,466,382,toggle)
+	button("提示 H",716,520,118,help)
+	button("撤销 Z",848,520,118,undo)
+	button("重来 R",980,520,118,restart)
+	button("返回工坊",716,635,164,leave)
+	button("下一站",890,635,208,advance)
 	start(stage)
 
 func button(title,x,y,w,action):
 	var b = Button.new()
 	b.text = title
-	b.position = Vector2(x,y)
-	b.size = Vector2(w,50)
+	b.position = Vector2(x+9,y)
+	b.add_theme_font_size_override("font_size",18)
+	for key in ["normal","disabled","hover","pressed"]:
+		var style = b.get_theme_stylebox(key).duplicate()
+		style.content_margin_top = 4
+		style.content_margin_bottom = 4
+		style.content_margin_left = 8
+		style.content_margin_right = 8
+		b.add_theme_stylebox_override(key,style)
 	b.focus_mode = Control.FOCUS_NONE
 	b.pressed.connect(action)
 	add_child(b)
+	b.size = Vector2(w,41)
 	controls.append(b)
 
 func best(i):
@@ -204,6 +216,8 @@ func step(key):
 	motion = 0.0
 	if key in ["R","L"]:
 		facing = 1 if key == "R" else -1
+		if armed and suit == 0:
+			facing *= -1
 	player = move[0]
 	boxes = move[1]
 	won = boxes.all(func(i): return tile(i) == ".")
@@ -311,38 +325,50 @@ func motif(p,t):
 			for i in 6:
 				draw_line(p,p+Vector2.from_angle(i*TAU/6+t)*9,Color("e3edff"),2)
 
+func panel(area, bg, border, radius=12):
+	var style = StyleBoxFlat.new()
+	style.bg_color = Color(bg)
+	style.border_color = Color(border)
+	style.set_corner_radius_all(radius)
+	style.set_border_width_all(2)
+	draw_style_box(style,area)
+
 func _draw():
 	var accent = TINT[season]
-	rect(Vector2.ZERO,1152,720,SKY[season])
-	for i in 32:
-		var a = clock*(0.4+i%4*0.12)+i
-		var p = Vector2(fposmod(137*i+16*sin(a),1152),fposmod(i*213+clock*(9+i%7),720))
-		if p.x < 32 or p.y > 695 or p.x > 1118:
-			motif(p,a)
-	ink(46,78,PLACES[season],36,accent)
-	ink(358,78,NOTES[stage][0],24)
+	var source = Rect2((season%2)*768+4,floori(season/2.0)*512+4,760,504)
+	draw_texture_rect_region(SCENERY,Rect2(0,0,1152,720),source)
+	rect(Vector2.ZERO,1152,720,"20161277")
+	panel(Rect2(27,24,681,670),"2d241df7","bd9360",18)
+	panel(Rect2(36,33,663,652),"332a21","715739",13)
+	panel(Rect2(716-2,19,400,674),"29231cee","bc9158",15)
+	ink(56,78,PLACES[season],31,accent)
+	ink(56,110,"四 季 行 囊    /    第 %02d 站" % (stage+1),17)
+	ink(371,90,NOTES[stage][0],23)
+	motif(Vector2(655,78),clock*0.15)
 	for i in 63:
 		var p = cell(i)
+		var space = Rect2(p-Vector2(37,37),Vector2(74,74))
 		if tile(i) == "#":
-			rect(p-Vector2(35,33),70,68,"172a37")
-			rect(p-Vector2(35,36),70,61,Color(SKY[season]).lightened(0.18))
-			rect(p-Vector2(35,36),70,7,accent)
+			draw_texture_rect(WALL,space,false,Color(accent).lerp(Color.WHITE,0.63))
 			if (i*17+stage)%11 < 2:
 				motif(p,0.08*sin(clock))
 		else:
-			rect(p-Vector2(35,35),70,70,Color(FLOOR[season]).lightened(0.05*(i%2)))
+			draw_texture_rect(PLANK,space,false,Color(1.36,1.32,1.27))
 			if tile(i) == ".":
-				draw_circle(p,27,Color("4b4a47"))
-				draw_circle(p,23,Color("ffcb68"))
-				draw_circle(p,15,Color("4b4a47"))
-			elif i%4 == 2:
-				draw_line(p+Vector2(-25,20),p+Vector2(-12,20),Color("ffffff55"),2)
+				draw_circle(p,26,Color("5a3622"))
+				draw_circle(p,23,Color("ffcd67"))
+				draw_circle(p,16,Color("805630"))
+				draw_arc(p,28,0,TAU,48,Color("ffe4a8"),1.8,true)
+	var preview_face = facing
+	var markers = []
 	if armed:
 		for d in DIR.values():
 			var target = plan(d)
 			if not target.is_empty():
 				draw_dashed_line(cell(player),cell(target[0]),Color.WHITE,4,7)
-				draw_circle(cell(target[0]),9,Color.WHITE)
+				markers.append(target[0])
+				if abs(d) == 1:
+					preview_face = -d if suit == 0 else d
 	var ease = 1-pow(1-motion,2)
 	var walking = motion < 1 and not history.is_empty()
 	for i in boxes.size():
@@ -351,12 +377,13 @@ func _draw():
 			p = cell(history.back()[1][i]).lerp(p,ease)
 		if tile(boxes[i]) == ".":
 			draw_circle(p,34,Color("fff2af"))
-		rect(p-Vector2(27,24),54,52,"643b32")
-		rect(p-Vector2(27,27),54,48,"c77e4e")
-		rect(p-Vector2(22,22),44,38,"985539")
-		rect(p-Vector2(26,10),52,14,"eeb467")
-		draw_circle(p-Vector2(0,3),14,Color(SKY[season]))
-		motif(p-Vector2(0,3),0)
+		draw_texture_rect(CRATE,Rect2(p-Vector2(36,36),Vector2(72,72)),false)
+		if tile(boxes[i]) == ".":
+			draw_circle(p,13,Color("284b3c"))
+			motif(p,0)
+	for index in markers:
+		draw_circle(cell(index),10,Color("3e3225"))
+		draw_circle(cell(index),7,Color.WHITE)
 	var pos = cell(player)
 	var stride = 0.0
 	if walking:
@@ -365,67 +392,19 @@ func _draw():
 		stride = sin(motion*PI)
 		if abs(last[0]-player) in [2,18]:
 			pos.y -= 27*stride
-	actor.paint(self,pos,0.91,suit,clock,facing,stride,armed,won)
-	landmark()
+	var pushing = walking and boxes != history.back()[1]
+	actor.paint(self,pos-Vector2(0,7),83.0,suit,clock,preview_face,stride,armed or pushing,won and not walking)
 	for i in 12:
-		var center = Vector2(396+i*23+floori(i/3.0)*8,669)
+		var center = Vector2(384+i*23+floori(i/3.0)*8,667)
 		draw_circle(center,6,Color(TINT[floori(i/3.0)]),best(i)>0, -1 if best(i)>0 else 1.5)
 		if i == stage:
 			draw_circle(center,10,Color.WHITE,false,1.5)
-	ink(46,677,"步数  %d     最佳  %s     参考  %d" % [history.size(),str(best(stage)) if best(stage) else "—",PUZZLES[stage][1].length()],20)
-	draw_line(Vector2(720+season*98,107),Vector2(802+season*98,107),Color(accent),3)
-	ink(717,37,"四 季 行 囊    /    选择旅程",17,accent)
-	rect(Vector2(716,177),382,146,"14252e")
-	actor.paint(self,Vector2(770,253),1.55,suit,clock,1,0,armed,won)
-	ink(823,238,CLOTHES[suit],23,TINT[suit])
-	ink(825,289,ACTIONS[suit],18)
-	ink(718,425,"送达  ·  "+NOTES[stage][1] if won else ("选方向施展，白点为人物落脚处" if armed else "方向键 / WASD 移动，箱子推入金环"),17,accent)
-	ink(718,564,warning if warning else (message if message else "1–4 选季节    [  ] 切关    Esc 返回"),19)
-
-func triangle(a,b,c,tint):
-	draw_colored_polygon(PackedVector2Array([a,b,c]),Color(tint))
-
-func landmark():
-	# A small moving vignette on the upper edge of each board.
-	draw_set_transform(Vector2(615,126),0,Vector2.ONE)
-	var light = Color(TINT[season])
-	draw_circle(Vector2(38,-60),18,Color("ffe7a9"))
-	match season:
-		0:
-			for i in 3:
-				var p = Vector2(-48+i*38,0)
-				rect(p+Vector2(-4,-52),8,52,"9c6349")
-				for j in 3:
-					var q = p+Vector2((j-1)*12+2*sin(clock+i),-42-14*(j%2))
-					draw_circle(q,17,Color("638e61"))
-					motif(q,0)
-		1:
-			var top = Vector2(-6,-77+sin(clock)*3)
-			draw_line(top,Vector2(-6,-19),Color("f6d898"),3)
-			triangle(top+Vector2(-4,6),Vector2(-10,-26),Vector2(-46,-26),"fff1cf")
-			triangle(top+Vector2(4,12),Vector2(-2,-26),Vector2(30,-26),"ec9167")
-			triangle(Vector2(-52,-20),Vector2(42,-20),Vector2(0,6),"af6646")
-			for i in 7:
-				motif(Vector2(-58+i*19,-11+2*sin(clock*2+i)),0)
-		2:
-			rect(Vector2(-29,-44),48,44,"e2a963")
-			triangle(Vector2(-39,-44),Vector2(-5,-68),Vector2(29,-44),"bd5d3d")
-			rect(Vector2(-11,-19),12,19,"713f38")
-			var hub = Vector2(-5,-47)
-			for j in 4:
-				var d = Vector2.from_angle(clock*0.5+j*PI/2)
-				draw_line(hub,hub+d*36,Color("fff1cf"),3)
-				draw_line(hub+d*16,hub+d*39,Color("fff1cf"),9)
-			draw_circle(hub,6,Color("744136"))
-		3:
-			for i in 3:
-				var p = Vector2(-52+45*i,0)
-				for j in 3:
-					var q = p-Vector2(0,13*j)
-					triangle(q-Vector2(21,0),q-Vector2(0,38),q+Vector2(21,0),"44736d")
-					triangle(q-Vector2(14,16),q-Vector2(0,39),q+Vector2(14,-16),"e9efff")
-			rect(Vector2(-38,-30),58,30,"985c49")
-			rect(Vector2(-22,-20),13,14,"ffda83")
-			triangle(Vector2(-48,-30),Vector2(-9,-54),Vector2(30,-30),"e8edff")
-	draw_line(Vector2(-73,-1),Vector2(72,-1),light,2)
-	draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
+	ink(55,675,"步数  %d     最佳  %s     参考  %d" % [history.size(),str(best(stage)) if best(stage) else "—",PUZZLES[stage][1].length()],20)
+	# The travel picture uses the current location even in a borrowed outfit.
+	panel(Rect2(723,127,386,250),"473222","eccc93",4)
+	draw_texture_rect_region(SCENERY,Rect2(726,130,380,244),source)
+	actor.paint(self,Vector2(916,254),226.0,suit,clock,preview_face,0,armed or pushing,won and not walking)
+	ink(729,414,CLOTHES[suit],23,TINT[suit])
+	ink(729,450,ACTIONS[suit],18)
+	ink(727,590,"送达  ·  "+NOTES[stage][1] if won else ("选方向施展，白点为人物落脚处" if armed else "方向键 / WASD 移动，箱子推入金环"),17,accent)
+	ink(727,618,warning if warning else (message if message else "1–4 选季节    [  ] 切关    Esc 返回"),17)
