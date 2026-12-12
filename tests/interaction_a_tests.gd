@@ -55,12 +55,12 @@ func run():
 	first.grab_focus()
 	await process_frame
 	var order = []
-	for i in 7:
+	for i in 8:
 		await press(KEY_TAB)
 		order.append(root.gui_get_focus_owner())
-	check(order[3] == menu.volume_slider and order[5] == menu.music_slider, "Tab reaches sound slider 4th and music slider 6th")
-	check(order[2] == menu.audio_button or order[2] is Button, "the toggle comes right before its slider")
-	check(order[6] == first, "Tab wraps back to the first button")
+	check(order[4] == menu.volume_slider and order[6] == menu.music_slider, "Tab reaches sound slider 5th and music slider 7th")
+	check(order[1] == menu.menu_choices.get_child(2) and order[3] == menu.audio_button, "Tab reaches snow mail and the sound toggle before its slider")
+	check(order[7] == first, "Tab wraps back to the first button")
 	# --- focus state on the sound slider
 	menu.volume_slider.grab_focus()
 	await process_frame

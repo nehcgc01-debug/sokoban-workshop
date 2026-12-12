@@ -191,13 +191,14 @@ func _build_menu() -> void:
 	add_child(subtitle)
 	var choices = VBoxContainer.new()
 	menu_choices = choices
-	choices.position = Vector2(80, 280)
+	choices.position = Vector2(80, 252)
 	choices.size = Vector2(340, 240)
-	choices.add_theme_constant_override("separation", 15)
+	choices.add_theme_constant_override("separation", 8)
 	add_child(choices)
 	choices.add_child(button("开始游戏", _show_levels, 64))
 	# V7.12: a kept draft is visible from the menu, so the promise "next time it comes back" is discoverable.
 	choices.add_child(button("关卡编辑器 · 有未保存草稿" if DraftRecovery.has_draft() else "关卡编辑器", _open_editor, 58))
+	choices.add_child(button("雪夜邮局   ·   冰上投递", func(): get_tree().change_scene_to_file("res://mail.tscn"), 52))
 	# V7.11: a browser tab cannot be closed by the game, so Web builds have no quit button.
 	if not OS.has_feature("web"):
 		choices.add_child(button("离开工坊", func(): GameState.request_quit(), 48))
