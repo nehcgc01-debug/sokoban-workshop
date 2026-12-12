@@ -198,7 +198,13 @@ func _build_menu() -> void:
 	choices.add_child(button("开始游戏", _show_levels, 64))
 	# V7.12: a kept draft is visible from the menu, so the promise "next time it comes back" is discoverable.
 	choices.add_child(button("关卡编辑器 · 有未保存草稿" if DraftRecovery.has_draft() else "关卡编辑器", _open_editor, 58))
-	choices.add_child(button("雪夜邮局   ·   冰上投递", func(): get_tree().change_scene_to_file("res://mail.tscn"), 52))
+	var stories = HBoxContainer.new()
+	choices.add_child(stories)
+	for chapter in [["四季行囊", "res://seasons.tscn"], ["雪夜邮局", "res://mail.tscn"]]:
+		var scene = chapter[1]
+		var entry = button(chapter[0], func(): get_tree().change_scene_to_file(scene), 52)
+		entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		stories.add_child(entry)
 	# V7.11: a browser tab cannot be closed by the game, so Web builds have no quit button.
 	if not OS.has_feature("web"):
 		choices.add_child(button("离开工坊", func(): GameState.request_quit(), 48))

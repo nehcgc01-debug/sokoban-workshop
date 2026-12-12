@@ -34,7 +34,7 @@ func run() -> void:
 	var menu = current_scene
 	var leave: Button = null
 	for b in menu.menu_choices.get_children():
-		if b.text == "离开工坊":
+		if b is Button and b.text == "离开工坊":
 			leave = b
 	check(leave != null, "the menu has 离开工坊 on desktop")
 	check(not au.shutting_down and au.play_effect("goal"), "before leaving, sound effects play")
