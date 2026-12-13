@@ -441,7 +441,7 @@ func _draw_nook() -> void:
 		Fixture.draw_object(self, "stove", Rect2(Vector2(965, 465), Vector2(150, 150)), stove_level, phase)
 		_pulse(stove, Vector2(1040, 540), 150)
 		if stove_level < 0.05:
-			_note(Vector2(990, 548), NOTE_FOR["stove"], -0.05)
+			_note(Vector2(994, 522), NOTE_FOR["stove"], -0.05)
 	if not kettle.is_empty():
 		if kettle["done"] or fresh_ids.has(kettle["id"]):
 			Fixture.draw_object(self, "kettle", Rect2(Vector2(984, 454), Vector2(80, 80)), _level_of(kettle), phase)
