@@ -44,11 +44,30 @@ func check_controls(m):
 			if a != b and b.visible:
 				assert(not a.get_rect().intersects(b.get_rect()))
 
+func press(code):
+	for down in [true,false]:
+		var event = InputEventKey.new()
+		event.keycode = code
+		event.physical_keycode = code
+		event.pressed = down
+		root.push_input(event)
+		await process_frame
+
 func run():
 	var scene = load("res://spring/book.tscn")
-	var m = scene.instantiate()
-	root.add_child(m)
+	change_scene_to_file("res://main_menu.tscn")
+	await scene_changed
 	await process_frame
+	var chapters = current_scene.menu_choices.get_child(2)
+	chapters.get_child(2).grab_focus()
+	await press(KEY_RIGHT)
+	assert(root.gui_get_focus_owner().text == "春日笺")
+	await press(KEY_LEFT)
+	assert(root.gui_get_focus_owner().text == "两盏灯")
+	await press(KEY_RIGHT)
+	await press(KEY_ENTER)
+	await process_frame
+	var m = current_scene
 	assert(m.page == 0 and m.count_pages() == 0)
 	m.visit(2)
 	assert(m.page == 0 and not m.unlocked(12))

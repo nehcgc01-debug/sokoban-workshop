@@ -213,9 +213,18 @@ func _build_menu() -> void:
 		entry.set_meta("story", true)
 		entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		stories.add_child(entry)
+	# Keep the original Tab loop for the audio controls. The new chapter
+	# is the right-hand extension of Two Lamps, reached with the arrow keys.
+	var lamps = stories.get_child(2)
+	var letters = stories.get_child(3)
+	lamps.focus_neighbor_right = lamps.get_path_to(letters)
+	letters.focus_neighbor_left = letters.get_path_to(lamps)
 	# V7.11: a browser tab cannot be closed by the game, so Web builds have no quit button.
 	if not OS.has_feature("web"):
-		choices.add_child(button("离开工坊", func(): GameState.request_quit(), 48))
+		var exit_button = button("离开工坊", func(): GameState.request_quit(), 48)
+		choices.add_child(exit_button)
+		lamps.focus_next = lamps.get_path_to(exit_button)
+		exit_button.focus_previous = exit_button.get_path_to(lamps)
 	var note = label("方向键 / WASD 移动 · Z 撤销 · R 重开" + ("" if OS.has_feature("web") else " · F11 全屏") + "\nShift + 方向键：牵引关卡中拉箱 · M：切换音效", 18, Color("9fb3a6"))
 	note.position = Vector2(80, 520)
 	add_child(note)
