@@ -160,8 +160,9 @@ func _draw_button_marks(item: Button) -> void:
 		item.draw_style_box(gold, r.grow(4))
 		# the ▶ marker: inside on menu buttons, outside the left edge on map cards
 		var mid = r.size.y / 2.0
-		var x0 = -18.0 if item.get_meta("card", false) else (5.0 if item.get_meta("story",false) else 18.0)
-		item.draw_colored_polygon(PackedVector2Array([Vector2(x0, mid - 8), Vector2(x0 + 11, mid), Vector2(x0, mid + 8)]), FOCUS_GOLD)
+		var x0 = -18.0 if item.get_meta("card", false) else (2.0 if item.get_meta("story",false) else 18.0)
+		var tip = 7.0 if item.get_meta("story", false) else 11.0
+		item.draw_colored_polygon(PackedVector2Array([Vector2(x0, mid - 8), Vector2(x0 + tip, mid), Vector2(x0, mid + 8)]), FOCUS_GOLD)
 
 func _build_menu() -> void:
 	var art = Node2D.new()
@@ -200,10 +201,15 @@ func _build_menu() -> void:
 	choices.add_child(button("关卡编辑器 · 有未保存草稿" if DraftRecovery.has_draft() else "关卡编辑器", _open_editor, 58))
 	var stories = HBoxContainer.new()
 	choices.add_child(stories)
-	for chapter in [["四季行囊", "res://seasons.tscn"], ["雪夜邮局", "res://mail.tscn"], ["两盏灯", "res://duet/game.tscn"]]:
+	for chapter in [["四季行囊", "res://seasons.tscn"], ["雪夜邮局", "res://mail.tscn"], ["两盏灯", "res://duet/game.tscn"], ["春日笺", "res://spring/book.tscn"]]:
 		var scene = chapter[1]
 		var entry = button(chapter[0], func(): get_tree().change_scene_to_file(scene), 52)
-		entry.add_theme_font_size_override("font_size", 17)
+		entry.add_theme_font_size_override("font_size", 16)
+		for state in ["normal","hover","pressed","hover_pressed","disabled"]:
+			var compact = entry.get_theme_stylebox(state).duplicate()
+			compact.content_margin_left = 10
+			compact.content_margin_right = 6
+			entry.add_theme_stylebox_override(state, compact)
 		entry.set_meta("story", true)
 		entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		stories.add_child(entry)

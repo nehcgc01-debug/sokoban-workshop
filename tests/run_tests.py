@@ -46,6 +46,7 @@ with tempfile.TemporaryDirectory(prefix='kuro_import_') as folder:
     checked_run([godot,'--headless','--path',str(project),'--editor','--import'],isolated_env(folder))
 
 suites = {
+ 'spring':'SPRING TESTS PASSED',
  'duet':'DUET TESTS PASSED',
  'seasons':'SEASONS TESTS PASSED',
  'mail':'MAIL TESTS PASSED',
