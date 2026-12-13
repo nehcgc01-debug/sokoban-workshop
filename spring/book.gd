@@ -32,11 +32,17 @@ var actions = []
 var back: Button
 var forward: Button
 var painter = Painter.new()
+var actor = preload("res://spring/actor.gd").new()
 var mailbox = []
 var letter_index = -1
 var sent = []
 
+func _exit_tree():
+	if MusicService.is_inside_tree():
+		MusicService.select_letter(-1)
+
 func _ready():
+	actor.attach(self)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	save_ok = records.load(SAVE) in [OK,ERR_FILE_NOT_FOUND]
 	for i in 3:
@@ -119,6 +125,8 @@ func open_page(i):
 	restart()
 
 func restart():
+	actor.reset()
+	MusicService.select_letter(page)
 	drag = Vector2.ZERO
 	ending = false
 	state = garden.start
@@ -190,8 +198,10 @@ func step(key):
 		else:
 			message = "木槽只运箱子，人走不过去。" if garden.board[state[who]+Garden.DIR[key]] == "=" else "这边走不通，试试别的方向。"
 		return
-	history.append([state,who])
-	duration = 0.15
+	history.append([state,who,actor.facing.duplicate()])
+	var pushing = state.z != next.z or state.w != next.w
+	actor.start(who,key,armed,pushing)
+	duration = 0.32 if pushing else 0.29
 	for slot in [2,3]:
 		if next[slot] != state[slot]:
 			duration += 0.05 * painter.cell(next[slot]).distance_to(painter.cell(state[slot])) / 90.0
@@ -215,6 +225,8 @@ func undo():
 	var prev = history.pop_back()
 	state = prev[0]
 	who = prev[1]
+	actor.facing = prev[2]
+	actor.idle[who] = 0.0
 	won = false
 	motion = 1.0
 	refresh()
@@ -228,6 +240,8 @@ func hint():
 
 func _process(delta):
 	time += delta
+	for id in 2:
+		actor.idle[id] += delta
 	if won and motion >= 1:
 		sparkle = minf(sparkle+delta*0.8,1.0)
 	motion = minf(1.0,motion+delta/duration)
@@ -291,6 +305,7 @@ func close_mail():
 
 func show_ending():
 	ending = true
+	MusicService.select_letter(18)
 	refresh()
 
 func leave():

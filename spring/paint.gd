@@ -2,7 +2,6 @@ extends RefCounted
 
 const Pages = preload("res://spring/pages.gd")
 const VALLEY = preload("res://spring/valley.png")
-const TRAVELERS = preload("res://spring/travelers.png")
 const GARDEN = preload("res://spring/garden.png")
 const ACCENT = ["516982","406758","875426","994c44"]
 const PALE = ["d8e4ef","dcead7","f4e1bb","f9d9c8"]
@@ -51,19 +50,6 @@ func cell(i):
 func sprig(v,col,row,p,w):
 	var uv = Rect2(2+col*313, [3,313,631,935][row],309,[302,315,296,313][row])
 	v.draw_texture_rect_region(GARDEN,Rect2(p-Vector2.ONE*w/2,Vector2.ONE*w),uv)
-
-func figure(v,id,p,h,n):
-	var uv = Rect2(n*384+3,id*512+2,378,509)
-	var size = Vector2(h*378/509.0,h)
-	var sway = sin(v.time*2.3+id)*h*0.006
-	var r = Rect2(p-size/2+Vector2(0,sway),size)
-	if h > 100:
-		v.draw_set_transform(p+Vector2(0,h*0.48),0,Vector2(1,0.16))
-		v.draw_circle(Vector2.ZERO,h*0.23,Color("49201044"),true,-1,true)
-		v.draw_set_transform(Vector2.ZERO)
-		for k in 6:
-			v.draw_circle(p,h*(0.34+0.03*k),Color("fff8d810"),true,-1,true)
-	v.draw_texture_rect_region(TRAVELERS,r,uv)
 
 func backdrop(v,n):
 	v.draw_texture_rect_region(VALLEY,Rect2(0,0,1152,720),Rect2(4+n%2*768,16+n/2*512,760,480))
@@ -117,7 +103,15 @@ func board(v):
 	for slot in [2,3]:
 		if s[slot]<0:
 			continue
-		var p = cell(old[slot]).lerp(cell(s[slot]),blend)
+		var start = cell(old[slot])
+		var finish = cell(s[slot])
+		var p = start.lerp(finish,blend)
+		if moving and start != finish and v.actor.mode == v.actor.PUSH:
+			# Keep the first tile in contact with the hands. Only the
+			# remaining distance glides independently after release.
+			var first = start.move_toward(finish,TILE)
+			p = start.lerp(first,smoothstep(0.13,1.0,v.motion))
+			p += (finish-first)*smoothstep(0.38,1.0,v.motion)
 		var lit = s[slot] in v.garden.goals and not moving
 		if lit:
 			v.draw_circle(p,43,Color("ffdc77"))
@@ -149,8 +143,7 @@ func board(v):
 		if selected:
 			v.draw_circle(p,40,Color("ffc2696b"))
 			v.draw_arc(p,39,0,TAU,48,Color(color),2,true)
-		var lift = 6*sin(PI*v.motion) if id==v.who else 0
-		figure(v,id,p-Vector2(0,4+lift),86,n)
+		v.actor.show_pose(v,id,p-Vector2(0,4),86,n)
 		if selected:
 			var t = p-Vector2(0,46+2*sin(v.time*3))
 			v.draw_colored_polygon(PackedVector2Array([t,t+Vector2(-8,-10),t+Vector2(8,-10)]),Color(color))
@@ -172,12 +165,13 @@ func mailbox(v):
 		v.draw_line(Vector2(79,y+16),Vector2(606,y+16),Color("d2b993"),1)
 	label(v,83,546,"已寄出的信    %02d  /  %02d"%[v.letter_index+1,v.sent.size()],18,color)
 	if page >= 12:
-		figure(v,0,Vector2(782,435),310,n)
-		figure(v,1,Vector2(1016,435),310,n)
+		v.actor.show_pose(v,0,Vector2(782,435),310,n)
+		v.actor.show_pose(v,1,Vector2(1016,435),310,n)
 	else:
-		figure(v,page/6,Vector2(904,391),480,n)
+		v.actor.show_pose(v,page/6,Vector2(904,391),480,n)
 
 func paint(v):
+	v.actor.hide_all()
 	if v.letter_index >= 0:
 		mailbox(v)
 		return
@@ -191,7 +185,7 @@ func paint(v):
 			if v.state[id] == -1:
 				continue
 			var x = 820+id*193 if duo else 924
-			figure(v,id,Vector2(x,269 if duo else 265),252 if duo else 278,n)
+			v.actor.show_pose(v,id,Vector2(x,269 if duo else 265),252 if duo else 278,n)
 		paper(v,Rect2(723,408,395,282))
 		var line = Pages.LETTERS[v.page][2 if v.won else 1].split("\n")
 		label(v,750,446,v.NAMES[v.who]+"   /   "+Pages.COATS[v.who][n],18,color)
@@ -222,8 +216,8 @@ func paint(v):
 			tip = "进度读写失败，本次仅临时保存。  "+v.message
 		label(v,46,685,tip,17,color)
 	else:
-		figure(v,0,Vector2(231,407),478,n)
-		figure(v,1,Vector2(521,407),478,n)
+		v.actor.show_pose(v,0,Vector2(231,407),478,n)
+		v.actor.show_pose(v,1,Vector2(521,407),478,n)
 		paper(v,Rect2(724,151,393,539))
 		sprig(v,3,3,Vector2(922,228),115)
 		label(v,770,336,"春日笺  ·  尾声",32,color)

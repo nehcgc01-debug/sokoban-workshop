@@ -37,11 +37,11 @@ func solve(model, current, pull=true, slide=true):
 
 func check_controls(m):
 	for a in m.get_children():
-		if not a.visible:
+		if not a is Control or not a.visible:
 			continue
 		assert(Rect2(0,0,1152,720).encloses(a.get_rect()))
 		for b in m.get_children():
-			if a != b and b.visible:
+			if b is Control and a != b and b.visible:
 				assert(not a.get_rect().intersects(b.get_rect()))
 
 func press(code):
@@ -82,6 +82,7 @@ func run():
 	var moves = []
 	moves.resize(18)
 	for i in Pages.ORDER:
+		assert(root.get_node("MusicService").cue == i)
 		assert(m.page == i and m.place == Pages.place_for(i))
 		assert(m.garden.board.length() == 63 and m.garden.goals.size() in [1,2])
 		assert((m.state.x >= 0) == (i < 6 or i >= 12))
@@ -126,6 +127,7 @@ func run():
 		m.advance()
 		await process_frame
 	assert(m.ending and m.count_pages() == 18)
+	assert(root.get_node("MusicService").cue == 18)
 	check_controls(m)
 	m.queue_free()
 	await process_frame
@@ -133,6 +135,7 @@ func run():
 	root.add_child(m)
 	await process_frame
 	assert(m.ending and m.count_pages() == 18)
+	assert(root.get_node("MusicService").cue == 18)
 	m.open_page(12)
 	m.step("L")
 	m.step("D")

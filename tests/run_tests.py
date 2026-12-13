@@ -47,6 +47,7 @@ with tempfile.TemporaryDirectory(prefix='kuro_import_') as folder:
 
 suites = {
  'spring':'SPRING TESTS PASSED',
+ 'spring_motion':'SPRING MOTION TESTS PASSED',
  'duet':'DUET TESTS PASSED',
  'seasons':'SEASONS TESTS PASSED',
  'mail':'MAIL TESTS PASSED',
