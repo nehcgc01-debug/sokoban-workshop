@@ -56,7 +56,7 @@ func run() -> void:
  await process_frame
  var has_shift = false
  for child in menu.get_children():
-  if child is Label and child.text.contains("Shift + 方向键") and child.text.contains("Q 换人"): has_shift = true
+  if child is Label and child.text.contains("Shift + 方向键 拉箱") and child.text.contains("Q 换人"): has_shift = true
  check(has_shift, "main menu explains pull and switch shortcuts")
  menu.queue_free()
  await process_frame

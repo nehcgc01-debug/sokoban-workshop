@@ -2,7 +2,7 @@
 Imports clean ZIP resources first. Every engine error, failed exit, timeout or
 missing suite completion marker fails the run. Saves use disposable directories.
 """
-import os, pathlib, re, shutil, subprocess, sys, tempfile
+import json, os, pathlib, re, shutil, subprocess, sys, tempfile
 if os.name == 'nt':
     raise SystemExit('Automated runner is validated on Linux only. Use manual acceptance on Windows; never run individual write tests against your real saves.')
 source_project = pathlib.Path(__file__).resolve().parents[1]
@@ -32,6 +32,39 @@ def checked_run(command, env=None, marker=None):
     if marker and marker not in plain:
         raise SystemExit('FAILED: missing completion marker: ' + marker)
     return plain
+
+def check_browsing():
+    visit = dict(level=1, solved=False, seconds=4.99, moves_made=0, end='left_unsolved')
+    lamps = dict(visit, chapter='两盏灯', level_number=1)
+    spring = dict(visit, chapter='春日笺', level_number=1)
+    with tempfile.TemporaryDirectory(prefix='kuro_browse_') as folder:
+        paths = []
+        for name, records in [
+            ('a', [visit, dict(lamps, steps=1), spring, dict(spring, level_number=2)]),
+            ('b', [dict(lamps, seconds=5), dict(lamps, moves_made=1, steps=0),
+                   dict(spring, seconds=61, end='closed_unsolved'),
+                   dict(spring, solved=True, seconds=3, end='win_then_left')]),
+        ]:
+            path = pathlib.Path(folder) / (name + '.jsonl')
+            path.write_text(''.join(json.dumps(r) + '\n' for r in records), encoding='utf-8')
+            paths.append(path)
+        original = [path.read_bytes() for path in paths]
+        summary = checked_run([sys.executable, str(project/'tools/playtest_summary.py'), *paths],
+                              marker='春日笺 01 · gave up after 61s')
+        if original != [path.read_bytes() for path in paths]:
+            raise SystemExit('FAILED: summary changed the raw logs')
+    table = [line.split(' | ') for line in summary.splitlines() if ' | ' in line]
+    columns = ['尝试', '通过人数', '未解离开', '浏览']
+    counts = {row[0]: [row[table[0].index(col)] for col in columns] for row in table[2:]}
+    for label, expected in [('01', ['1', '0/2', '1', '-']),
+                            ('两盏灯 01', ['3', '0/1', '2', '1']),
+                            ('春日笺 01', ['3', '1/1', '1', '1']),
+                            ('春日笺 02', ['1', '-', '0', '1'])]:
+        if counts.get(label) != expected:
+            raise SystemExit(f'FAILED: {label} expected {expected}, got {counts.get(label)}')
+    print('PLAYTEST BROWSING TEST PASSED')
+
+check_browsing()
 
 # Godot loads a global GUI theme before first import. Bootstrap the isolated
 # copy without that setting, restore it, then require a clean normal import.

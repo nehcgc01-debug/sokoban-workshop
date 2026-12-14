@@ -36,6 +36,12 @@ ORDER = _play_order()
 CHAPTERS = ("两盏灯", "春日笺")
 
 
+def is_browse(row):
+    # HUD steps can include switches or drop back to zero after undo.
+    return (row.get("chapter") in CHAPTERS and row.get("moves_made") == 0
+            and not row.get("solved") and 0 <= float(row.get("seconds", 5)) < 5)
+
+
 def level_key(row):
     chapter = row.get("chapter")
     if chapter in CHAPTERS:
@@ -88,14 +94,22 @@ def main(paths):
                            key=lambda k: by_level[k][0].get("position", k[1])))
     print(f"{testers} tester(s), {len(rows)} attempt(s)\n")
     head = ["关", "尝试", "通过人数", "首通用时中位(秒)", "撤销中位", "重开合计", "看到第3级提示", "进入死局合计", "B回退合计", "未解离开"]
+    has_chapters = any(key[0] for key in by_level)
+    if has_chapters:
+        head.append("浏览")
     print(" | ".join(head))
     print(" | ".join(["---"] * len(head)))
     for key in keys:
         label = level_label(key)
-        attempts = by_level.get(key, [])
+        visits = by_level.get(key, [])
+        attempts = [r for r in visits if not is_browse(r)]
+        extra = [len(visits) - len(attempts) if key[0] else "-"] if has_chapters else []
         if not attempts:
-            print(f"{label} | 0 | - | - | - | - | - | - | - | -")
+            empty = [label, len(visits)] + ["-"] * 7 + [0 if visits else "-"]
+            print(" | ".join(map(str, empty + extra)))
             continue
+        # Keep all visits in 尝试, but exclude browse-only testers from failures.
+        browse_only = {r["tester"] for r in visits} - {r["tester"] for r in attempts}
         solvers = {r["tester"] for r in attempts if r.get("solved")}
         first_solve = []
         for t in solvers:
@@ -107,16 +121,18 @@ def main(paths):
                     break
                 spent += float(r.get("seconds", 0))
         print(" | ".join(str(x) for x in [
-            label, len(attempts), f"{len(solvers)}/{testers}", med(first_solve),
+            label, len(visits), f"{len(solvers)}/{testers - len(browse_only)}", med(first_solve),
             med([r.get("undos", 0) for r in attempts]), sum(r.get("restarts", 0) for r in attempts),
             len({r["tester"] for r in attempts if r.get("max_hint", 0) >= 3}),
             sum(r.get("dead_entries", 0) for r in attempts), sum(r.get("rewinds", 0) for r in attempts),
             sum(1 for r in attempts if r.get("end") in ("left_unsolved", "closed_unsolved")),
-        ]))
+        ] + extra))
     print("\nMoments to review on the recordings:")
     flagged = 0
     rank = {key: index for index, key in enumerate(keys)}
     for r in sorted(rows, key=lambda r: (r["tester"], rank.get(level_key(r), len(keys)))):
+        if is_browse(r):
+            continue
         label = level_label(level_key(r))
         notes = []
         if r.get("end") in ("left_unsolved", "closed_unsolved") and float(r.get("seconds", 0)) >= 60:

@@ -63,39 +63,55 @@ func backdrop(v,n):
 			if n==3:
 				v.draw_circle(p,8,Color("fff5a432"),true,-1,true)
 
-# Chutes are horizontal runs. Keep the middle clear for the landing preview.
+# Rounded ink strokes for the roller ends, stencils and brass trim.
+func stroke(v,a,b,ink,width):
+	v.draw_line(a,b,ink,width,true)
+	for end in [a,b]:
+		v.draw_circle(end,width/2.0,ink,true,-1,true)
+
 func draw_chute(v,p,entrance):
-	var metal = Color("433a39")
-	var gold = Color("ffda8a")
-	v.draw_rect(Rect2(p-Vector2(45,45),Vector2(90,90)),Color("312927"))
+	var cream = Color("ffedbacc")
+	var honey = Color("f4c77fc9")
+	var umber = Color("935934")
+	var rust = Color("bf4535ed")
+	# Shared rails span both cells. Leave the centre line free for the preview.
+	v.draw_rect(Rect2(p-Vector2(45,41),Vector2(90,82)),Color("a86e48"))
 	for x in range(-36,45,18):
-		var roller = p+Vector2(x,-34)
-		v.draw_line(roller,roller+Vector2(0,68),Color("816251"),12)
-		v.draw_line(roller-Vector2(2,0),roller+Vector2(-2,68),Color("b39372"),3)
-	for y in [-39,39]:
-		v.draw_rect(Rect2(p+Vector2(-45,y-5),Vector2(90,10)),Color("af7846"))
-		for x in [-33,33]:
-			v.draw_circle(p+Vector2(x,y),2,gold)
-	v.draw_rect(Rect2(p-Vector2(45,8),Vector2(90,16)),metal)
-	for sign_x in [-1,1]:
-		var tip = p+Vector2(32*sign_x,0)
-		for y in [-5,5]:
-			v.draw_line(tip,tip+Vector2(-6*sign_x,y),gold,2.5,true)
+		var a = p+Vector2(x,-30)
+		var b = p+Vector2(x,30)
+		stroke(v,a,b,honey,13)
+		stroke(v,a+Vector2(-2,1),b+Vector2(-2,-1),cream,3)
+	for side in [-1,1]:
+		var edge = p+Vector2(0,side*37)
+		v.draw_rect(Rect2(edge-Vector2(45,4),Vector2(90,8)),Color("935631ab"))
+		v.draw_line(edge-Vector2(45,2),edge+Vector2(45,-2),honey,2,true)
+		for x in [-34,34]:
+			v.draw_circle(edge+Vector2(x,0),2,cream,true,-1,true)
+	# A translucent band carries the cargo marks above the flight path.
+	var c = p-Vector2(0,15)
+	stroke(v,c-Vector2(25,0),c+Vector2(25,0),Color("a45d37c9"),24)
+	for side in [-1,1]:
+		var tip = c+Vector2(side*29,0)
+		for dy in [-5,5]:
+			stroke(v,tip,tip+Vector2(-side*6,dy),cream,3)
 	if entrance:
-		# Parcel above the belt.
-		var parcel = p+Vector2(0,-21)
-		v.draw_rect(Rect2(parcel-Vector2(13,10),Vector2(26,20)),metal)
-		v.draw_rect(Rect2(parcel-Vector2(10,8),Vector2(20,16)),gold,false,2)
-		v.draw_line(parcel-Vector2(0,8),parcel+Vector2(0,1),gold,4)
+		# Tiny wooden parcel with a tied ribbon.
+		v.draw_style_box(box("e8a556", "8e512e", 3, 1),Rect2(c-Vector2(11,8),Vector2(22,17)))
+		stroke(v,c+Vector2(-9,6),c+Vector2(9,-5),honey,2)
+		stroke(v,c+Vector2(-11,-5),c+Vector2(11,-5),cream,3)
+		stroke(v,c-Vector2(0,7),c+Vector2(0,7),rust,2)
+		for side in [-1,1]:
+			v.draw_circle(c+Vector2(side*3,-8),3,rust,false,1.8,true)
 	else:
-		# Crossed-out pedestrian, visible even when the belt has a dashed preview.
-		var c = p+Vector2(0,19)
-		v.draw_circle(c,13,Color("fff7df"),true,-1,true)
-		v.draw_circle(c-Vector2(0,7),2.3,metal,true,-1,true)
-		for limb in [[0,-4,0,2],[-6,0,0,-4],[0,-4,6,0],[0,2,-4,8],[0,2,4,8]]:
-			v.draw_line(c+Vector2(limb[0],limb[1]),c+Vector2(limb[2],limb[3]),metal,2,true)
-		v.draw_circle(c,13,Color("c3352c"),false,2.5,true)
-		v.draw_line(c-Vector2(9,9),c+Vector2(9,9),Color("c3352c"),2.5,true)
+		# Show the walker through the slash without a white sign background.
+		v.draw_circle(c,10,Color("ffdc91cc"),true,-1,true)
+		v.draw_circle(c-Vector2(0,5),2,umber,true,-1,true)
+		stroke(v,c-Vector2(0,2),c+Vector2(0,2),umber,2)
+		for side in [-1,1]:
+			stroke(v,c-Vector2(0,2),c+Vector2(side*4,0),umber,1.6)
+			stroke(v,c+Vector2(0,2),c+Vector2(side*3,6),umber,1.8)
+		v.draw_circle(c,10,rust,false,2.4,true)
+		stroke(v,c-Vector2(7,7),c+Vector2(7,7),rust,2.5)
 
 func board(v):
 	var n = v.place

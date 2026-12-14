@@ -225,7 +225,7 @@ func _build_menu() -> void:
 		choices.add_child(exit_button)
 		lamps.focus_next = lamps.get_path_to(exit_button)
 		exit_button.focus_previous = exit_button.get_path_to(lamps)
-	var note = label("方向键 / WASD 移动 · Z 撤销 · R 重开" + ("" if OS.has_feature("web") else " · F11 全屏") + "\nShift + 方向键 回拉 · Q 换人 · M：切换音效", 18, Color("9fb3a6"))
+	var note = label("方向键 / WASD 移动 · Z 撤销 · R 重开" + ("" if OS.has_feature("web") else " · F11 全屏") + "\nShift + 方向键 拉箱 · Q 换人 · M：切换音效", 18, Color("9fb3a6"))
 	note.position = Vector2(80, 520)
 	add_child(note)
 	if ResourceLoader.exists("res://art/player.png"):
