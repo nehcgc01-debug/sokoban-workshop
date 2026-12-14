@@ -63,6 +63,40 @@ func backdrop(v,n):
 			if n==3:
 				v.draw_circle(p,8,Color("fff5a432"),true,-1,true)
 
+# Chutes are horizontal runs. Keep the middle clear for the landing preview.
+func draw_chute(v,p,entrance):
+	var metal = Color("433a39")
+	var gold = Color("ffda8a")
+	v.draw_rect(Rect2(p-Vector2(45,45),Vector2(90,90)),Color("312927"))
+	for x in range(-36,45,18):
+		var roller = p+Vector2(x,-34)
+		v.draw_line(roller,roller+Vector2(0,68),Color("816251"),12)
+		v.draw_line(roller-Vector2(2,0),roller+Vector2(-2,68),Color("b39372"),3)
+	for y in [-39,39]:
+		v.draw_rect(Rect2(p+Vector2(-45,y-5),Vector2(90,10)),Color("af7846"))
+		for x in [-33,33]:
+			v.draw_circle(p+Vector2(x,y),2,gold)
+	v.draw_rect(Rect2(p-Vector2(45,8),Vector2(90,16)),metal)
+	for sign_x in [-1,1]:
+		var tip = p+Vector2(32*sign_x,0)
+		for y in [-5,5]:
+			v.draw_line(tip,tip+Vector2(-6*sign_x,y),gold,2.5,true)
+	if entrance:
+		# Parcel above the belt.
+		var parcel = p+Vector2(0,-21)
+		v.draw_rect(Rect2(parcel-Vector2(13,10),Vector2(26,20)),metal)
+		v.draw_rect(Rect2(parcel-Vector2(10,8),Vector2(20,16)),gold,false,2)
+		v.draw_line(parcel-Vector2(0,8),parcel+Vector2(0,1),gold,4)
+	else:
+		# Crossed-out pedestrian, visible even when the belt has a dashed preview.
+		var c = p+Vector2(0,19)
+		v.draw_circle(c,13,Color("fff7df"),true,-1,true)
+		v.draw_circle(c-Vector2(0,7),2.3,metal,true,-1,true)
+		for limb in [[0,-4,0,2],[-6,0,0,-4],[0,-4,6,0],[0,2,-4,8],[0,2,4,8]]:
+			v.draw_line(c+Vector2(limb[0],limb[1]),c+Vector2(limb[2],limb[3]),metal,2,true)
+		v.draw_circle(c,13,Color("c3352c"),false,2.5,true)
+		v.draw_line(c-Vector2(9,9),c+Vector2(9,9),Color("c3352c"),2.5,true)
+
 func board(v):
 	var n = v.place
 	var s = v.state
@@ -88,11 +122,7 @@ func board(v):
 				v.draw_rect(area,Color("563f302d"))
 				sprig(v,n,0,p-Vector2(0,3),94)
 			elif tile == "=":
-				v.draw_rect(area,Color("9e7854"))
-				for k in 5:
-					v.draw_rect(Rect2(p.x-43+18*k,p.y-36,14,72),Color("e6bd8e"))
-				for y in [-35,30]:
-					v.draw_rect(Rect2(p.x-45,p.y+y,90,5),Color("805332"))
+				draw_chute(v,p,v.garden.board[i-1] != "=")
 			elif tile == ".":
 				sprig(v,n,2,p,81)
 				v.draw_circle(p,14,Color("e5a23c"))
@@ -128,8 +158,9 @@ func board(v):
 			v.draw_circle(p+Vector2(28,26),14,Color("496851"))
 			label(v,p.x+19,p.y+33,"✓",20,"ffffff")
 	if not moving and not v.won:
+		var pulling = v.wants_pull(Input.is_key_pressed(KEY_SHIFT))
 		for key in v.ARROWS:
-			var next = v.garden.move(s,v.who,key.to_lower() if v.armed else key)
+			var next = v.garden.move(s,v.who,key.to_lower() if pulling else key)
 			for slot in [2,3]:
 				if s[slot]!=next[slot]:
 					var p = cell(next[slot])
@@ -196,16 +227,18 @@ func paint(v):
 		if v.won:
 			label(v,749,575,"花环都亮了，这封信已寄出。",18,color)
 		elif not duo:
-			label(v,749,565,"小禾能近推，也能拉动身后的箱子。" if v.who==0 else "阿榆把箱子推出去，碰到阻挡才停。",18,color)
+			label(v,749,565,"小禾能近推，按 Shift + 方向键回拉。" if v.who==0 else "阿榆把箱子推出去，碰到阻挡才停。",18,color)
 			label(v,749,596,"把每个蝴蝶结箱子放入花环。",17)
 		else:
-			label(v,750,611,"小禾能回拉    ·    阿榆能远推",16,color)
+			label(v,750,611,"小禾 Shift + 方向键回拉    ·    阿榆远推",16,color)
 		v.draw_style_box(box(PAPER,EDGE,12),Rect2(30,659,663,39))
 		var tip = "方向键、WASD 或滑动    ·    把箱子送进花环"
 		if v.page==0 and v.history.is_empty():
-			tip = "按空格，再向右走，拉动背后的箱子。每次回拉前按一次空格。"
+			tip = "按住 Shift，再按 →，把身后的箱子拉过来。"
 		elif v.page==6 and v.history.is_empty():
 			tip = "向右推箱。花环不会让箱子停下，试着借墙挡住它。"
+		elif v.page == 12 and v.history.is_empty():
+			tip = "木槽只运箱子，人不能走。按 Q 换人，配合送入花环。"
 		elif duo:
 			tip = "木槽只运箱子。按 Q 换人，配合送入花环。"
 		if v.won:

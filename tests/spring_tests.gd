@@ -44,11 +44,12 @@ func check_controls(m):
 			if b is Control and a != b and b.visible:
 				assert(not a.get_rect().intersects(b.get_rect()))
 
-func press(code):
+func press(code, shift = false):
 	for down in [true,false]:
 		var event = InputEventKey.new()
 		event.keycode = code
 		event.physical_keycode = code
+		event.shift_pressed = shift
 		event.pressed = down
 		root.push_input(event)
 		await process_frame
@@ -136,15 +137,54 @@ func run():
 	await process_frame
 	assert(m.ending and m.count_pages() == 18)
 	assert(root.get_node("MusicService").cue == 18)
+	m.open_page(0)
+	m.hint()
+	while m.search != null:
+		m._process(0.01)
+	assert(m.message.contains("Shift + →") and not m.message.contains("空格"))
+	await press(KEY_DOWN, true) # Free destination with no box behind.
+	assert(m.state == m.garden.start and m.history.is_empty() and not m.armed)
+	assert(m.message.contains("回拉未发动"))
+	await press(KEY_RIGHT, true)
+	assert(m.history.size() == 1 and not m.armed)
+	await press(KEY_D, true)
+	assert(m.won and m.history.size() == 2)
+	await press(KEY_Z)
+	await press(KEY_RIGHT)
+	assert(not m.won and m.state.z == m.garden.start.z+1)
+	m.restart()
+	await press(KEY_SPACE)
+	assert(m.armed)
+	await press(KEY_RIGHT)
+	assert(not m.armed and m.state.z == m.garden.start.z+1)
+	m.restart()
+	# A box behind Xiaohe, a hedge in front. Pull must not create history.
+	m.state.z = m.state.x+9
+	var blocked = m.state
+	await press(KEY_UP, true)
+	assert(m.message.contains("回拉未发动") and m.state == blocked and m.history.is_empty())
+	m.open_page(6)
+	await press(KEY_RIGHT, true)
+	assert(m.won and m.who == 1)
 	m.open_page(12)
 	m.step("L")
 	m.step("D")
+	m.step("D")
+	var before_chute = m.state
+	await press(KEY_LEFT)
+	assert(m.state == before_chute and m.message.contains("木槽"))
+	m.undo()
 	m.hint()
 	while m.search != null:
 		m._process(0.01)
 	assert(m.message.contains("阿榆"))
-	m.switch()
+	await press(KEY_Q)
+	assert(m.who == 1 and m.history.size() == 2)
 	m.step("R")
+	assert(m.state.z == before_chute.z+3)
+	var after_slide = m.state
+	m.step("R")
+	assert(m.state == after_slide and m.message.contains("木槽"))
 	m.switch()
 	m.toggle()
 	m.open_mail()

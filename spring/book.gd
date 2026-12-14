@@ -1,6 +1,8 @@
 extends Control
 
 const Garden = preload("res://spring/garden.gd")
+const Playtest = preload("res://playtest_log.gd")
+var attempt := {}
 const Pages = preload("res://spring/pages.gd")
 const Painter = preload("res://spring/paint.gd")
 const SAVE = "user://spring_letters.cfg"
@@ -38,6 +40,7 @@ var letter_index = -1
 var sent = []
 
 func _exit_tree():
+	Playtest.finish_chapter(attempt, history.size(), "closed")
 	if MusicService.is_inside_tree():
 		MusicService.select_letter(-1)
 
@@ -64,9 +67,15 @@ func _ready():
 		button("合上信匣  Esc",426,606,208,close_mail)
 	]
 	var next = first_missing()
-	open_page(next if next >= 0 else 17)
 	if next == -1:
+		# Keep the last board available for R without logging an unplayed visit.
+		page = 17
+		place = Pages.place_for(page)
+		garden = Garden.new(page)
+		state = garden.start
 		show_ending()
+	else:
+		open_page(next)
 
 func button(title, x, y, w, callback):
 	var b = Button.new()
@@ -119,12 +128,21 @@ func open_page(i):
 	if not unlocked(i):
 		message = "先把前面的信送到吧。"
 		return
+	Playtest.finish_chapter(attempt, history.size(), "next")
 	page = i
 	place = Pages.place_for(page)
 	garden = Garden.new(page)
-	restart()
+	reset_board()
+	attempt = Playtest.new_chapter_attempt("春日笺", page+1, Pages.ORDER.find(page)+1)
 
 func restart():
+	if ending:
+		open_page(page)
+		return
+	reset_board()
+	Playtest.record_event(attempt, "restart", 0)
+
+func reset_board():
 	actor.reset()
 	MusicService.select_letter(page)
 	drag = Vector2.ZERO
@@ -184,33 +202,42 @@ func switch():
 	if page < 12 or won or ending:
 		return
 	who = 1-who
+	Playtest.record_event(attempt, "switch", history.size())
 	motion = 1.0
 	refresh()
 
-func step(key):
+func wants_pull(shift_pull):
+	return who == 0 and (armed or shift_pull)
+
+func step(key, shift_pull = false):
 	if won or ending:
 		return
-	var next = garden.move(state,who,key.to_lower() if armed else key)
+	var pulling = wants_pull(shift_pull)
+	var next = garden.move(state,who,key.to_lower() if pulling else key)
 	search = null
 	if next == state:
-		if armed:
-			message = "身后要有箱子，前面要能落脚。空格取消回拉。"
+		if pulling:
+			if key in ["L","R"]:
+				actor.facing[who] = -Garden.DIR[key]
+			message = "回拉未发动：身后需要一个箱子，前方需要一个空格。"
 		else:
 			message = "木槽只运箱子，人走不过去。" if garden.board[state[who]+Garden.DIR[key]] == "=" else "这边走不通，试试别的方向。"
 		return
 	history.append([state,who,actor.facing.duplicate()])
 	var pushing = state.z != next.z or state.w != next.w
-	actor.start(who,key,armed,pushing)
+	actor.start(who,key,pulling,pushing)
 	duration = 0.32 if pushing else 0.29
 	for slot in [2,3]:
 		if next[slot] != state[slot]:
 			duration += 0.05 * painter.cell(next[slot]).distance_to(painter.cell(state[slot])) / 90.0
 			if not garden.solved(next):
 				AudioService.play_effect("goal" if next[slot] in garden.goals else "push")
+	Playtest.record_move(attempt, history.size(), who, key, pushing, pulling)
 	state = next
 	motion = 0.0
 	won = garden.solved(state)
 	if won:
+		Playtest.record_event(attempt, "win", history.size())
 		sparkle = 0.0
 		AudioService.play_effect("win")
 		if not best(page) or history.size() < best(page):
@@ -223,6 +250,7 @@ func undo():
 	if ending or history.is_empty():
 		return
 	var prev = history.pop_back()
+	Playtest.record_event(attempt, "undo", history.size())
 	state = prev[0]
 	who = prev[1]
 	actor.facing = prev[2]
@@ -236,6 +264,7 @@ func hint():
 		return
 	refresh()
 	search = Garden.Search.new(garden,state)
+	Playtest.record_event(attempt, "hint", history.size())
 	message = "在信纸上试走几步……"
 
 func _process(delta):
@@ -255,7 +284,7 @@ func _process(delta):
 				message = "先按 Q 换到%s，再按 H 看下一步。" % NAMES[result[0]]
 			else:
 				var key = result[1]
-				message = "下一步   " + ("按空格回拉，再" if key == key.to_lower() else "") + ARROWS[key.to_upper()]
+				message = "下一步   " + ("按住 Shift + %s 回拉" % ARROWS[key.to_upper()].right(1) if key == key.to_lower() else ARROWS[key])
 			search = null
 	queue_redraw()
 
@@ -304,11 +333,13 @@ func close_mail():
 		toggle()
 
 func show_ending():
+	Playtest.finish_chapter(attempt, history.size(), "ending")
 	ending = true
 	MusicService.select_letter(18)
 	refresh()
 
 func leave():
+	Playtest.finish_chapter(attempt, history.size(), "menu")
 	get_tree().change_scene_to_file("res://main_menu.tscn")
 
 func _unhandled_key_input(e):
@@ -321,7 +352,7 @@ func _unhandled_key_input(e):
 			KEY_RIGHT, KEY_D: turn(1)
 		return
 	if e.keycode in KEYS:
-		step(KEYS[e.keycode])
+		step(KEYS[e.keycode], e.shift_pressed)
 		return
 	match e.keycode:
 		KEY_B: open_mail()

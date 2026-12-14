@@ -72,6 +72,15 @@ func run():
 	var m = scene.instantiate()
 	root.add_child(m)
 	await process_frame
+	for code in [KEY_SPACE, KEY_Q]:
+		for down in [true, false]:
+			var e = InputEventKey.new()
+			e.keycode = code
+			e.pressed = down
+			root.push_input(e)
+			await process_frame
+		assert(not m.armed and m.state == m.model.initial)
+		assert(m.who == int(code == KEY_Q) and m.history.size() == m.who)
 	for i in 6:
 		m.start(i)
 		var route = ROUTES[i]

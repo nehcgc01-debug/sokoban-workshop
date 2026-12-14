@@ -1,5 +1,7 @@
 extends "res://seasons.gd"
 const Rules = preload("res://duet/rules.gd")
+const Playtest = preload("res://playtest_log.gd")
+var attempt := {}
 const AYU = preload("res://art/ayu.png")
 const SHOP = preload("res://art/lantern_shop.png")
 const FILE = "user://duet.cfg"
@@ -34,11 +36,17 @@ func build_controls():
 	button("下一盏  ↵",890,630,208,advance)
 
 func start(index):
+	Playtest.finish_chapter(attempt, history.size(), "next")
 	stage = index
 	model = Rules.new(index)
-	restart()
+	reset_board()
+	attempt = Playtest.new_chapter_attempt("两盏灯", stage+1, stage+1)
 
 func restart():
+	reset_board()
+	Playtest.record_event(attempt, "restart", 0)
+
+func reset_board():
 	history.clear()
 	state = model.initial
 	faces = [1,1]
@@ -61,6 +69,13 @@ func refresh():
 	controls[11].visible = won
 	controls[11].text = "下一盏  ↵" if completed != 6 else "一起收工  ↵"
 
+func leave():
+	Playtest.finish_chapter(attempt, history.size(), "menu")
+	super.leave()
+
+func _exit_tree():
+	Playtest.finish_chapter(attempt, history.size(), "closed")
+
 func advance():
 	if not won:
 		return
@@ -76,6 +91,7 @@ func change():
 		return
 	history.append([state,who,faces.duplicate()])
 	who = 1-who
+	Playtest.record_event(attempt, "switch", history.size())
 	motion = 1.0
 	refresh()
 
@@ -97,9 +113,11 @@ func step(key):
 			duration += 0.045 * cell(next[slot]).distance_to(cell(state[slot])) / 72
 			if not model.complete(next):
 				AudioService.play_effect("goal" if next[slot] in model.goals else "push")
+	Playtest.record_move(attempt, history.size(), who, key, state.z != next.z or state.w != next.w)
 	state = next
 	won = model.complete(state)
 	if won:
+		Playtest.record_event(attempt, "win", history.size())
 		AudioService.play_effect("win")
 		if not best(stage):
 			completed += 1
@@ -113,6 +131,7 @@ func undo():
 	if history.is_empty():
 		return
 	var prev = history.pop_back()
+	Playtest.record_event(attempt, "undo", history.size())
 	state = prev[0]
 	who = prev[1]
 	faces = prev[2]
@@ -124,6 +143,7 @@ func help():
 	if won or search != null:
 		return
 	search = Rules.Search.new(model,state,who)
+	Playtest.record_event(attempt, "hint", history.size())
 	message = "正在找下一步…"
 
 func _process(delta):
@@ -146,7 +166,7 @@ func _unhandled_key_input(e):
 		KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6: start(e.keycode-KEY_1)
 		KEY_BRACKETLEFT: start((stage+5)%6)
 		KEY_BRACKETRIGHT: start((stage+1)%6)
-		KEY_SPACE: change()
+		KEY_SPACE: return # Do not inherit the seasonal ability shortcut.
 		_: super._unhandled_key_input(e)
 
 func _gui_input(e):
@@ -260,7 +280,7 @@ func _draw():
 		ink(740+194*id,372,["小禾  ·  近推","阿榆  ·  远推"][id],19,HUES[id])
 		ink(740+194*id,397,["每次推一格","碰到阻挡才停"][id],16)
 	ink(728,560,Rules.LINES[stage][int(won)],18,"ffda97")
-	var tip = ["把箱子送进金环，按 Q 或空格换人。","滚轴只运箱子。伙伴能帮箱子停下。","阿榆的箱子会滑过金环。","小禾能接手，把箱子推向别处。","两条滚轴都能运货。","两座灯台，先点亮哪一座？"][stage]
+	var tip = ["把箱子送进金环，按 Q 换人。","滚轴只运箱子。伙伴能帮箱子停下。","阿榆的箱子会滑过金环。","小禾能接手，把箱子推向别处。","两条滚轴都能运货。","两座灯台，先点亮哪一座？"][stage]
 	if won:
 		tip = "六盏都亮了，阿榆也回工坊啦。" if completed == 6 else "点灯成功，按回车继续。"
 	ink(728,592,warning if warning else (message if message else tip),17)

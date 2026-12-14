@@ -31,6 +31,7 @@ def checked_run(command, env=None, marker=None):
         raise SystemExit('FAILED: nonzero exit or engine error; not a passing test run.')
     if marker and marker not in plain:
         raise SystemExit('FAILED: missing completion marker: ' + marker)
+    return plain
 
 # Godot loads a global GUI theme before first import. Bootstrap the isolated
 # copy without that setting, restore it, then require a clean normal import.
@@ -48,6 +49,7 @@ with tempfile.TemporaryDirectory(prefix='kuro_import_') as folder:
 suites = {
  'spring':'SPRING TESTS PASSED',
  'spring_motion':'SPRING MOTION TESTS PASSED',
+ 'chapter_playtest':'CHAPTER PLAYTEST TESTS PASSED',
  'duet':'DUET TESTS PASSED',
  'seasons':'SEASONS TESTS PASSED',
  'mail':'MAIL TESTS PASSED',
@@ -66,5 +68,11 @@ suites = {
 for suite, marker in suites.items():
     with tempfile.TemporaryDirectory(prefix='kuro_test_') as folder:
         checked_run([godot,'--headless','--path',str(project),'--script',f'res://tests/{suite}_tests.gd'],isolated_env(folder),marker)
+        if suite == 'chapter_playtest':
+            export, = pathlib.Path(folder).rglob('kuro_playtest_*.jsonl')
+            summary = checked_run([sys.executable, str(project/'tools/playtest_summary.py'), str(export)])
+            for expected in ['01 | 1 | 0/1', '两盏灯 01 | 1 | 1/1', '春日笺 01 | 2 | 1/1']:
+                if not any(line.startswith(expected + ' |') for line in summary.splitlines()):
+                    raise SystemExit('FAILED: missing separate summary row: ' + expected)
 checked_run([sys.executable,str(project/'tests/solve_levels.py')], marker='All 11 curated demo levels are solvable.')
 print(f'All {len(suites)} Godot suites and the curated-level solver passed with isolated save directories and clean resource import.')

@@ -33,6 +33,22 @@ def _play_order():
 
 
 ORDER = _play_order()
+CHAPTERS = ("两盏灯", "春日笺")
+
+
+def level_key(row):
+    chapter = row.get("chapter")
+    if chapter in CHAPTERS:
+        return chapter, int(row.get("level_number", row["level"]))
+    # Legacy rows (including lab orders) use the catalog id, not display order.
+    return "", int(row["level"])
+
+
+def level_label(key):
+    chapter, lid = key
+    if chapter:
+        return f"{chapter} {lid:02d}"
+    return f"{ORDER.index(lid) + 1 if lid in ORDER else lid:02d}"
 
 
 def load(paths):
@@ -65,15 +81,20 @@ def main(paths):
     testers = len(paths)
     by_level = defaultdict(list)
     for r in rows:
-        by_level[int(r["level"])].append(r)
+        by_level[level_key(r)].append(r)
+    keys = [("", lid) for lid in ORDER]
+    for chapter in CHAPTERS:
+        keys.extend(sorted((k for k in by_level if k[0] == chapter),
+                           key=lambda k: by_level[k][0].get("position", k[1])))
     print(f"{testers} tester(s), {len(rows)} attempt(s)\n")
     head = ["关", "尝试", "通过人数", "首通用时中位(秒)", "撤销中位", "重开合计", "看到第3级提示", "进入死局合计", "B回退合计", "未解离开"]
     print(" | ".join(head))
     print(" | ".join(["---"] * len(head)))
-    for pos, lid in enumerate(ORDER, 1):
-        attempts = by_level.get(lid, [])
+    for key in keys:
+        label = level_label(key)
+        attempts = by_level.get(key, [])
         if not attempts:
-            print(f"{pos:02d} | 0 | - | - | - | - | - | - | - | -")
+            print(f"{label} | 0 | - | - | - | - | - | - | - | -")
             continue
         solvers = {r["tester"] for r in attempts if r.get("solved")}
         first_solve = []
@@ -86,7 +107,7 @@ def main(paths):
                     break
                 spent += float(r.get("seconds", 0))
         print(" | ".join(str(x) for x in [
-            f"{pos:02d}", len(attempts), f"{len(solvers)}/{testers}", med(first_solve),
+            label, len(attempts), f"{len(solvers)}/{testers}", med(first_solve),
             med([r.get("undos", 0) for r in attempts]), sum(r.get("restarts", 0) for r in attempts),
             len({r["tester"] for r in attempts if r.get("max_hint", 0) >= 3}),
             sum(r.get("dead_entries", 0) for r in attempts), sum(r.get("rewinds", 0) for r in attempts),
@@ -94,8 +115,9 @@ def main(paths):
         ]))
     print("\nMoments to review on the recordings:")
     flagged = 0
-    for r in sorted(rows, key=lambda r: (r["tester"], ORDER.index(int(r["level"])) if int(r["level"]) in ORDER else 99)):
-        pos = ORDER.index(int(r["level"])) + 1 if int(r["level"]) in ORDER else r["level"]
+    rank = {key: index for index, key in enumerate(keys)}
+    for r in sorted(rows, key=lambda r: (r["tester"], rank.get(level_key(r), len(keys)))):
+        label = level_label(level_key(r))
         notes = []
         if r.get("end") in ("left_unsolved", "closed_unsolved") and float(r.get("seconds", 0)) >= 60:
             notes.append(f"gave up after {float(r['seconds']):.0f}s")
@@ -109,7 +131,7 @@ def main(paths):
             notes.append(f"solved but took {float(r['solve_at']):.0f}s")
         if notes:
             flagged += 1
-            print(f"  tester {r['tester']} · level {pos:02d} · " + "; ".join(notes))
+            print(f"  tester {r['tester']} · level {label} · " + "; ".join(notes))
     if not flagged:
         print("  none")
     return 0

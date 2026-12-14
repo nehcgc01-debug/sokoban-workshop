@@ -74,6 +74,64 @@ static func new_attempt(level_id: int, position: int, slot: int) -> Dictionary:
 static func seconds_since(attempt: Dictionary) -> float:
 	return snappedf(Time.get_unix_time_from_system() - float(attempt.started), 0.1)
 
+## Only the two relay chapters have an event timeline. The original
+## campaigns keep their existing three-argument constructor and JSONL shape.
+static func new_chapter_attempt(chapter: String, number: int, position: int) -> Dictionary:
+	if not enabled():
+		return {}
+	var attempt = new_attempt(number, position, 0)
+	attempt.chapter = chapter
+	attempt.level_number = number
+	attempt.events = []
+	record_event(attempt, "enter", 0)
+	return attempt
+
+static func record_event(attempt: Dictionary, kind: String, steps: int, details := {}) -> void:
+	if attempt.is_empty() or attempt.finished:
+		return
+	var elapsed = seconds_since(attempt)
+	var event = {"type": kind, "time": elapsed, "steps": steps}
+	event.merge(details)
+	attempt.events.append(event)
+	# moves_made counts displacements across retries. steps follows the HUD,
+	# including paid switches in Two Lamps, even after undo or restart.
+	match kind:
+		"move":
+			attempt.moves_made += 1
+			if event.action == "pull":
+				attempt.pulls_used += 1
+		"undo":
+			attempt.undos += 1
+		"restart":
+			attempt.restarts += 1
+		"hint":
+			attempt.max_hint = 1
+			attempt.hint_at.append(elapsed)
+		"win":
+			if not attempt.solved:
+				attempt.solved = true
+				attempt.solve_moves = steps
+				attempt.solve_at = elapsed
+
+static func record_move(attempt: Dictionary, steps: int, who: int, key: String, pushed: bool, pulled := false) -> void:
+	if attempt.is_empty():
+		return
+	var action = "walk"
+	if pulled:
+		action = "pull"
+	elif pushed:
+		action = "push" if who == 0 else "slide"
+	record_event(attempt, "move", steps, {
+		"actor": "小禾" if who == 0 else "阿榆", "direction": key, "action": action
+	})
+
+static func finish_chapter(attempt: Dictionary, steps: int, destination: String) -> void:
+	if attempt.is_empty() or attempt.finished or not enabled():
+		return
+	record_event(attempt, "leave", steps)
+	var reason = "closed_unsolved" if destination == "closed" else "left_unsolved"
+	finish(attempt, "win_then_" + destination if attempt.solved else reason)
+
 static func finish(attempt: Dictionary, how: String) -> void:
 	if attempt.is_empty() or attempt.finished:
 		return
