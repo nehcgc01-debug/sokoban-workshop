@@ -93,19 +93,31 @@ def main(paths):
         keys.extend(sorted((k for k in by_level if k[0] == chapter),
                            key=lambda k: by_level[k][0].get("position", k[1])))
     print(f"{testers} tester(s), {len(rows)} attempt(s)\n")
-    head = ["关", "尝试", "通过人数", "首通用时中位(秒)", "撤销中位", "重开合计", "看到第3级提示", "进入死局合计", "B回退合计", "未解离开"]
     has_chapters = any(key[0] for key in by_level)
+    hint_label = "用过提示" if has_chapters else "看到第3级提示"
+    head = ["关", "尝试", "通过人数", "首通用时中位(秒)", "撤销中位", "重开合计", hint_label, "进入死局合计", "B回退合计", "未解离开"]
     if has_chapters:
-        head.append("浏览")
+        head.extend(["浏览", "撞木槽"])
+        print("「用过提示」按人数统计，主线只计看到第 3 级提示的人。\n")
     print(" | ".join(head))
     print(" | ".join(["---"] * len(head)))
     for key in keys:
         label = level_label(key)
         visits = by_level.get(key, [])
         attempts = [r for r in visits if not is_browse(r)]
-        extra = [len(visits) - len(attempts) if key[0] else "-"] if has_chapters else []
+        if key[0]:
+            # Even a brief visit can include a hint or a collision before the first move.
+            hints = len({r["tester"] for r in visits if r.get("hint_at") or r.get("max_hint", 0) >= 1})
+            bumps = sum(e.get("type") == "bump_chute" for r in visits for e in r.get("events", []))
+            dead = rewinds = "-"
+            extra = [len(visits) - len(attempts), bumps]
+        else:
+            hints = len({r["tester"] for r in attempts if r.get("max_hint", 0) >= 3}) if attempts else "-"
+            dead = sum(r.get("dead_entries", 0) for r in attempts)
+            rewinds = sum(r.get("rewinds", 0) for r in attempts)
+            extra = ["-", "-"] if has_chapters else []
         if not attempts:
-            empty = [label, len(visits)] + ["-"] * 7 + [0 if visits else "-"]
+            empty = [label, len(visits), "-", "-", "-", "-", hints, "-", "-", 0 if visits else "-"]
             print(" | ".join(map(str, empty + extra)))
             continue
         # Keep all visits in 尝试, but exclude browse-only testers from failures.
@@ -123,8 +135,7 @@ def main(paths):
         print(" | ".join(str(x) for x in [
             label, len(visits), f"{len(solvers)}/{testers - len(browse_only)}", med(first_solve),
             med([r.get("undos", 0) for r in attempts]), sum(r.get("restarts", 0) for r in attempts),
-            len({r["tester"] for r in attempts if r.get("max_hint", 0) >= 3}),
-            sum(r.get("dead_entries", 0) for r in attempts), sum(r.get("rewinds", 0) for r in attempts),
+            hints, dead, rewinds,
             sum(1 for r in attempts if r.get("end") in ("left_unsolved", "closed_unsolved")),
         ] + extra))
     print("\nMoments to review on the recordings:")

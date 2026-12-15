@@ -220,8 +220,11 @@ func step(key, shift_pull = false):
 			if key in ["L","R"]:
 				actor.facing[who] = -Garden.DIR[key]
 			message = "回拉未发动：身后需要一个箱子，前方需要一个空格。"
+		elif garden.board[state[who]+Garden.DIR[key]] == "=":
+			message = "木槽只运箱子，人走不过去。"
+			Playtest.record_event(attempt, "bump_chute", history.size(), {"actor": NAMES[who]})
 		else:
-			message = "木槽只运箱子，人走不过去。" if garden.board[state[who]+Garden.DIR[key]] == "=" else "这边走不通，试试别的方向。"
+			message = "这边走不通，试试别的方向。"
 		return
 	history.append([state,who,actor.facing.duplicate()])
 	var pushing = state.z != next.z or state.w != next.w

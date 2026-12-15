@@ -37,6 +37,30 @@ func play_route(m, route, spring):
 			m.step(key)
 	assert(m.won)
 
+func check_chute(m, spring):
+	if spring:
+		assert(m.page == 17)
+		m.switch()
+		m.step("U")
+		m.step("R") # 阿榆 sends the box across the upper chute.
+	else:
+		assert(m.stage == 1)
+		m.step("L")
+		m.step("L") # 小禾 approaches the rollers from the right.
+	var before = m.history.duplicate(true)
+	var state = m.state
+	assert(before.size() == 2)
+	m.step("R" if spring else "L")
+	assert(m.message.contains("人走不过去"))
+	assert(m.state == state and m.history == before)
+	if Log.enabled():
+		var event = m.attempt.events.back()
+		assert(event.type == "bump_chute" and event.steps == 2 and event.time >= 0)
+		assert(event.actor == ("阿榆" if spring else "小禾"))
+		assert(m.attempt.moves_made == 2)
+	else:
+		assert(m.attempt.is_empty())
+
 func run():
 	assert(not Log.enabled())
 	for path in [DUET, SPRING]:
@@ -100,12 +124,14 @@ func run():
 	assert(m.ending and m.attempt.is_empty() and Log.attempt_count() == 25)
 	m.restart()
 	assert(m.page == 17 and not m.ending)
+	check_chute(m, true)
 	m.open_page(0)
 	m.leave()
 	await scene_changed
 	await process_frame
 	m = await open_scene(DUET)
 	m.start(1)
+	check_chute(m, false)
 	m.queue_free() # close without using the menu
 	await process_frame
 	assert(Log.attempt_count() == 29)
@@ -144,11 +170,21 @@ func run():
 	assert(relay.events[1].action == "walk" and relay.events[4].actor == "阿榆")
 	assert(relay.events[6].action == "pull" and relay.events[6].direction == "U")
 	assert(rows[24].end == "win_then_ending")
+	timeline(rows[25], ["enter","switch","move","move","bump_chute","leave"], [0,0,1,2,2,2])
+	timeline(rows[28], ["enter","move","move","bump_chute","leave"], [0,1,2,2,2])
 	assert(rows[26].end == "left_unsolved" and rows[28].end == "closed_unsolved")
 	assert(FileAccess.get_file_as_string(Log.export_copy()) == contents)
 	Log.set_enabled(false)
 	m = await open_scene(DUET)
 	m.restart()
+	m.start(1)
+	check_chute(m, false)
+	m.leave()
+	await scene_changed
+	await process_frame
+	m = await open_scene(SPRING)
+	m.restart()
+	check_chute(m, true)
 	m.leave()
 	await scene_changed
 	await process_frame

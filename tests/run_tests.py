@@ -37,13 +37,19 @@ def check_browsing():
     visit = dict(level=1, solved=False, seconds=4.99, moves_made=0, end='left_unsolved')
     lamps = dict(visit, chapter='两盏灯', level_number=1)
     spring = dict(visit, chapter='春日笺', level_number=1)
+    night3 = dict(lamps, level=3, level_number=3, seconds=15)
+    bump = dict(type='bump_chute', actor='小禾', time=1, steps=0)
     with tempfile.TemporaryDirectory(prefix='kuro_browse_') as folder:
         paths = []
         for name, records in [
-            ('a', [visit, dict(lamps, steps=1), spring, dict(spring, level_number=2)]),
+            ('a', [visit, dict(lamps, steps=1), spring, dict(spring, level_number=2, events=[bump]),
+                   dict(night3, hint_at=[2], events=[bump, bump]), night3,
+                   dict(visit, level=3, max_hint=2, hint_at=[1, 2], dead_entries=2)]),
             ('b', [dict(lamps, seconds=5), dict(lamps, moves_made=1, steps=0),
-                   dict(spring, seconds=61, end='closed_unsolved'),
-                   dict(spring, solved=True, seconds=3, end='win_then_left')]),
+                   dict(spring, seconds=61, end='closed_unsolved', max_hint=1),
+                   dict(spring, solved=True, seconds=3, end='win_then_left', hint_at=[1]),
+                   dict(night3, max_hint=1, events=[bump, dict(type='hint')]),
+                   dict(visit, level=3, max_hint=3, rewinds=1)]),
         ]:
             path = pathlib.Path(folder) / (name + '.jsonl')
             path.write_text(''.join(json.dumps(r) + '\n' for r in records), encoding='utf-8')
@@ -63,6 +69,16 @@ def check_browsing():
         if counts.get(label) != expected:
             raise SystemExit(f'FAILED: {label} expected {expected}, got {counts.get(label)}')
     print('PLAYTEST BROWSING TEST PASSED')
+    metrics = ['用过提示', '进入死局合计', 'B回退合计', '撞木槽']
+    for label, expected in [('两盏灯 03', ['2', '-', '-', '3']),
+                            ('春日笺 01', ['1', '-', '-', '0']),
+                            ('春日笺 02', ['0', '-', '-', '1']),
+                            ('03', ['1', '2', '1', '-'])]:
+        row, = (row for row in table[2:] if row[0] == label)
+        actual = [row[table[0].index(col)] for col in metrics]
+        if actual != expected:
+            raise SystemExit(f'FAILED: {label} expected {expected}, got {actual}')
+    print('PLAYTEST HINT AND CHUTE TEST PASSED')
 
 check_browsing()
 

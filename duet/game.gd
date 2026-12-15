@@ -100,7 +100,11 @@ func step(key):
 		return
 	var next = model.move(state,who,DIR[key])
 	if next == state:
-		message = "滚轴只运箱子，人走不过去。" if model.board[state[who]+DIR[key]] == "=" else "这里过不去，换个方向试试。"
+		if model.board[state[who]+DIR[key]] == "=":
+			message = "滚轴只运箱子，人走不过去。"
+			Playtest.record_event(attempt, "bump_chute", history.size(), {"actor": "小禾" if who == 0 else "阿榆"})
+		else:
+			message = "这里过不去，换个方向试试。"
 		search = null
 		return
 	history.append([state,who,faces.duplicate()])
