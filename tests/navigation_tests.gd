@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 var checks = 0
 var failures = 0
 func check(value: bool, message: String) -> void:
@@ -63,4 +63,4 @@ func run_tests() -> void:
 	current_scene.try_move(Vector2i.RIGHT)
 	check(current_scene.level_complete, "custom map wins")
 	print("NAVIGATION TESTS: ",checks-failures,"/",checks)
-	quit(1 if failures else 0)
+	finish_tests(1 if failures else 0)

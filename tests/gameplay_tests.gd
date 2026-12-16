@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 var failures = 0
 var checks = 0
 func check(condition: bool, message: String) -> void:
@@ -47,4 +47,4 @@ func run() -> void:
 	await process_frame
 	check(not game.loaded and not game.try_move(Vector2i.RIGHT), "invalid preview safely blocks play")
 	print("GAMEPLAY TESTS: ",checks-failures,"/",checks)
-	quit(1 if failures else 0)
+	finish_tests(1 if failures else 0)

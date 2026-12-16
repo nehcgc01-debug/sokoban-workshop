@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 var checks = 0
 var failures = 0
 func check(value: bool, description: String) -> void:
@@ -50,4 +50,4 @@ func run_tests() -> void:
 	sound._input(event)
 	check(sound.muted and current_scene.audio_button.text.contains("关"), "M shortcut updates current scene")
 	print("AUDIO TESTS: ", checks - failures, "/", checks)
-	quit(1 if failures else 0)
+	finish_tests(1 if failures else 0)

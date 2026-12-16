@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 ## V7.11: opt-in playtest log. Off by default; one line per attempt with what actually happened.
 const Playtest = preload("res://playtest_log.gd")
 var checks = 0
@@ -117,4 +117,4 @@ func run():
 	print("PLAYTEST TESTS: %d checks, %d failures" % [checks, failures])
 	if failures == 0:
 		print("PLAYTEST SUITE PASSED")
-	quit(1 if failures else 0)
+	finish_tests(1 if failures else 0)

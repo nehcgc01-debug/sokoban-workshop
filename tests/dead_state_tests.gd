@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 ## V7.7: exact dead-state check, B rewind, work-order context and optimal-step display.
 ## dead_state_fixture.json lists every reachable state of the 7 built-in maps with the
 ## ground-truth answer from an independent Python BFS (tests/solve_levels.py rules).
@@ -99,7 +99,7 @@ func run():
 	print("Dead-state suite: %d checks, %d failures" % [checks, failures])
 	if failures == 0:
 		print("DEAD STATE SUITE PASSED")
-	quit(1 if failures else 0)
+	finish_tests(1 if failures else 0)
 
 func _key(code):
 	var e = InputEventKey.new()

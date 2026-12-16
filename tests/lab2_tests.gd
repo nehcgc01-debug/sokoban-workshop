@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 ## Lab 2: dead-state cause (only what the move history proves), sliced judgement that never blocks,
 ## state-aware guides and hints, the work-order fixtures and the rest corner, editor verdict label.
 const Store = preload("res://level_store.gd")
@@ -438,4 +438,4 @@ func run():
 	print("LAB2 TESTS: %d checks, %d failures" % [checks, failures])
 	if failures == 0:
 		print("LAB2 SUITE PASSED")
-	quit(1 if failures > 0 else 0)
+	finish_tests(1 if failures > 0 else 0)

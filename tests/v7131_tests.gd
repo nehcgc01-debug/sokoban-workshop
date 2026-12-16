@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 const R = preload("res://draft_recovery.gd")
 var failures = 0
 var checks = 0
@@ -76,4 +76,4 @@ func run():
  check(source.contains("DisplayServer.window_set_size(saved_window_rect.size)") and source.contains("DisplayServer.window_set_position(saved_window_rect.position)"), "fullscreen restores size and position")
  print("V7131 TESTS: %d checks, %d failures" % [checks, failures])
  if failures == 0: print("V7131 SUITE PASSED")
- quit(1 if failures else 0)
+ finish_tests(1 if failures else 0)

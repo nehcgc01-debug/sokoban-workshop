@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 var checks = 0
 var failures = 0
 func _initialize(): call_deferred("run")
@@ -74,4 +74,4 @@ func run():
  menu.queue_free()
  await process_frame
  print("GUIDANCE TESTS: ",checks-failures,"/",checks)
- quit(1 if failures else 0)
+ finish_tests(1 if failures else 0)

@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 const Progress = preload("res://progress_store.gd")
 var checks = 0
 var failures = 0
@@ -54,4 +54,4 @@ func run():
   inside = inside and current_scene.selector.get_global_rect().encloses(b.get_global_rect())
  check(inside and current_scene.selector.get_global_rect().end.y<=720, "selector cards fully inside viewport")
  print("APPEND LEVELS TESTS: ",checks-failures,"/",checks)
- quit(1 if failures else 0)
+ finish_tests(1 if failures else 0)

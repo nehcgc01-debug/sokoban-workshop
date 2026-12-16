@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 ## V7.11: Web save mirror (logic tested with the in-memory stand-in), share dialog, Ctrl shortcuts.
 const Store = preload("res://level_store.gd")
 const Progress = preload("res://progress_store.gd")
@@ -139,4 +139,4 @@ func run():
 	print("V7.11 suite: %d checks, %d failures" % [checks, failures])
 	if failures == 0:
 		print("V711 SUITE PASSED")
-	quit(1 if failures else 0)
+	finish_tests(1 if failures else 0)

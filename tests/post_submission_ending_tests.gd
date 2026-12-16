@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 const Catalog = preload("res://level_catalog.gd")
 const Progress = preload("res://progress_store.gd")
 const ROUTE = "RURRDLDDLLRRRUULULLDRURDUlDRRUL"
@@ -21,7 +21,7 @@ func run():
 	var actual = OS.get_user_data_dir().replace("\\", "/").simplify_path()
 	if expected.is_empty() or actual.to_lower() != expected.to_lower():
 		push_error("Refusing write tests without verified isolated user directory")
-		quit(2)
+		finish_tests(2)
 		return
 	print("ISOLATED_USER_DIR=", actual)
 	var gs = root.get_node("GameState")
@@ -67,4 +67,4 @@ func run():
 		check(all_enabled, c[0] + ": all cards remain freely selectable")
 		check(Progress.best_moves(16) < 0 if c[0].contains("overtime absent") else true, c[0] + ": overtime is not required")
 	print("POST SUBMISSION ENDING TESTS: ", checks - failures, "/", checks)
-	quit(1 if failures else 0)
+	finish_tests(1 if failures else 0)

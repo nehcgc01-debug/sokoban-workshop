@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 ## V7.12: a draft kept on close is never silently replaced; leaving the editor offers keep / discard / cancel.
 const Recovery = preload("res://draft_recovery.gd")
 const Store = preload("res://level_store.gd")
@@ -152,7 +152,7 @@ func run():
 	print("DRAFT KEEP TESTS: %d checks, %d failures" % [checks, failures])
 	if failures == 0:
 		print("DRAFT KEEP SUITE PASSED")
-	quit(1 if failures else 0)
+	finish_tests(1 if failures else 0)
 
 func _key(code: int) -> InputEventKey:
 	var k = InputEventKey.new()

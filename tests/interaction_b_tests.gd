@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 # Flow pass B: player-facing names for the extra maps, the compact record line, and where the
 # map opens. Ids, codes, order and save keys must not move.
 const Catalog = preload("res://level_catalog.gd")
@@ -177,4 +177,4 @@ func run():
 	check(gs.map_return_pending and not gs.map_return_solved, "leaving an unsolved level marks it for the map")
 	wipe()
 	print("INTERACTION B TESTS: %d/%d" % [checks - failures, checks])
-	quit(1 if failures > 0 else 0)
+	finish_tests(1 if failures > 0 else 0)

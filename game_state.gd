@@ -169,18 +169,42 @@ func _input(event: InputEvent) -> void:
 		toggle_fullscreen()
 		get_viewport().set_input_as_handled()
 
+const AUDIO_MIN_WAIT_MS := 100
+const AUDIO_TIMEOUT_MS := 300
+
+## Called only after draft handling, or directly by isolated test suites.
+func shutdown_audio() -> void:
+	if audio_shutdown_pending:
+		return
+	audio_shutdown_pending = true
+	var started := Time.get_ticks_msec()
+	AudioService.begin_shutdown()
+	MusicService.begin_shutdown()
+	if OS.has_feature("web"):
+		return
+	# A scene timer can consume the loading frame's delta on its first tick.
+	# Yield to the mixer and main thread until release, bounded by wall time.
+	var deadline := started + AUDIO_TIMEOUT_MS
+	var frame_ms := 1
+	var now := Time.get_ticks_msec()
+	while now < deadline:
+		if now - started >= AUDIO_MIN_WAIT_MS:
+			# Avoid scheduling another full frame when it may overrun the budget.
+			if not AudioService.has_pending_playbacks() or now + frame_ms >= deadline:
+				return
+		await get_tree().process_frame
+		var previous := now
+		now = Time.get_ticks_msec()
+		frame_ms = maxi(frame_ms, now - previous)
+
 func _finish_quit() -> void:
 	quit_requested = true
 	if suppress_quit_for_test or audio_shutdown_pending:
 		return
-	audio_shutdown_pending = true
-	AudioService.begin_shutdown()
-	var music = get_node_or_null("/root/MusicService")
-	if music != null and is_instance_valid(music.player):
-		music.player.stop()
-		music.player.stream = null
-	# AudioServer releases stopped playback asynchronously; retain a short drain.
-	await get_tree().create_timer(0.1, true).timeout
+	# The user has confirmed exit. Keep processing audio without drawing more frames.
+	if _real_desktop_window() and not quit_hook.is_valid():
+		RenderingServer.render_loop_enabled = false
+	await shutdown_audio()
 	if quit_hook.is_valid():
 		quit_hook.call()
 	else:

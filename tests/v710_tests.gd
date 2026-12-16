@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 ## V7.10 regressions for the external review of V7.9 (items 1-6 + hint copy).
 const Store = preload("res://level_store.gd")
 const Progress = preload("res://progress_store.gd")
@@ -204,4 +204,4 @@ func run():
 	print("V7.10 suite: %d checks, %d failures" % [checks, failures])
 	if failures == 0:
 		print("V710 SUITE PASSED")
-	quit(1 if failures else 0)
+	finish_tests(1 if failures else 0)

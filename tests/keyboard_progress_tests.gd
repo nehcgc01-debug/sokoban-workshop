@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 var checks = 0
 var failures = 0
 func check(value: bool, message: String) -> void:
@@ -82,4 +82,4 @@ func run_tests() -> void:
 	game._input(key(KEY_N))
 	check(current_scene == game and game.is_preview, "N does not advance preview into built-in levels")
 	print("KEYBOARD PROGRESS TESTS: ", checks-failures, "/", checks)
-	quit(1 if failures else 0)
+	finish_tests(1 if failures else 0)

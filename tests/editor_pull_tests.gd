@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 const Store = preload("res://level_store.gd")
 var checks = 0
 func _initialize(): call_deferred("run_tests")
@@ -6,7 +6,7 @@ func check(ok: bool, note: String):
  checks += 1
  if not ok:
   push_error(note)
-  quit(1)
+  finish_tests(1)
   assert(ok)
  print("PASS ",note)
 func run_tests():
@@ -31,4 +31,4 @@ func run_tests():
  editor._apply_data({"walls":[], "goals":[], "boxes":[], "player":[-1,-1]})
  check(editor.pull_charges == 0 and not editor.pull_toggle.button_pressed, "legacy/clear data resets ability")
  print("EDITOR PULL TESTS PASSED: ", checks)
- quit(0)
+ finish_tests(0)

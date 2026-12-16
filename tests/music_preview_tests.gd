@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 var failures := 0
 var checks := 0
 func check(value: bool, note: String) -> void:
@@ -39,5 +39,26 @@ func run() -> void:
 	var cfg=ConfigFile.new()
 	check(cfg.load(m.SETTINGS_PATH)==OK, "music settings saved")
 	check(cfg.get_value("music","muted")==m.muted, "mute persisted")
+	await check_audio_shutdown(m, s)
 	print("MUSIC PREVIEW TESTS: ", checks-failures, "/", checks)
-	quit(1 if failures else 0)
+	finish_tests(1 if failures else 0)
+
+func check_audio_shutdown(music, effects) -> void:
+	music.select_letter(0)
+	music.select_letter(1)
+	var voices = music.mix.keys()
+	assert(voices.size() == 3)
+	# Cover a new player outside mix and exercise actual playback in headless.
+	var extra := AudioStreamPlayer.new()
+	music.add_child(extra)
+	extra.stream = effects.streams["win"]
+	extra.play()
+	var playback: WeakRef = weakref(extra.get_stream_playback())
+	assert(effects.play_effect("goal"))
+	await root.get_node("GameState").shutdown_audio()
+	assert(playback.get_ref() == null and not effects.has_pending_playbacks())
+	assert(extra.stream == null and not extra.playing)
+	for voice in voices:
+		assert(voice.stream == null and not voice.playing)
+	music.select_letter(2)
+	assert(music.mix.is_empty() and not music.is_processing())

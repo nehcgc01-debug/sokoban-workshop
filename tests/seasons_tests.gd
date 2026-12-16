@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 
 func _initialize():
 	call_deferred("run")
@@ -47,4 +47,4 @@ func run():
 	scene.queue_free()
 	await create_timer(0.8).timeout
 	print("SEASONS TESTS PASSED")
-	quit()
+	finish_tests()

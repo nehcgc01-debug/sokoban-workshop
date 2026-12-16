@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 ## MenuWarm v3: the shutdown drain only starts after a confirmed exit, and repeated close requests
 ## during the drain neither re-ask about the draft nor quit twice. Draft path (editor with changes).
 ## The final quit is replaced by GameState.quit_hook so the suite can observe it.
@@ -88,4 +88,4 @@ func run() -> void:
 	await process_frame
 	Recovery.clear()
 	print("EXIT GUARD DRAFT TESTS: %d/%d" % [checks - failures, checks])
-	quit(1 if failures > 0 else 0)
+	finish_tests(1 if failures > 0 else 0)

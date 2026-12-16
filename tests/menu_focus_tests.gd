@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 const Progress = preload("res://progress_store.gd")
 var checks = 0
 var failures = 0
@@ -37,4 +37,4 @@ func run_tests() -> void:
     menu._unhandled_key_input(event)
     check(not menu.selector.visible and root.gui_get_focus_owner() == play, "Escape closes selector and restores focus")
     print("MENU FOCUS TESTS: ", checks-failures, "/", checks)
-    quit(1 if failures else 0)
+    finish_tests(1 if failures else 0)

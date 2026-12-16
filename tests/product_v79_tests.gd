@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 ## V7.9 product-level checks: focus, final-hint confirmation, save/progress recovery.
 const Store = preload("res://level_store.gd")
 const Progress = preload("res://progress_store.gd")
@@ -133,4 +133,4 @@ func run():
 	print("V79 product suite: %d checks, %d failures" % [checks, failures])
 	if failures == 0:
 		print("V79 PRODUCT SUITE PASSED")
-	quit(1 if failures else 0)
+	finish_tests(1 if failures else 0)

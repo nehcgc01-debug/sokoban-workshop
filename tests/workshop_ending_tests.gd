@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 var checks=0
 var failures=0
 func _initialize():call_deferred("run")
@@ -36,4 +36,4 @@ func run():
  check(current_scene.walls.has(Vector2i(2,2)) and current_scene.dirty and current_scene.save_slot==2,"ending entry preserves existing unsaved editor draft")
  check(state.preview_data.is_empty(),"ending editor entry never masquerades as preview")
  print("WORKSHOP ENDING TESTS: ",checks-failures,"/",checks)
- quit(1 if failures else 0)
+ finish_tests(1 if failures else 0)

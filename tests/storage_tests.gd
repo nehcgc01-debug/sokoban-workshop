@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 const Store = preload("res://level_store.gd")
 var checks = 0
 var failures = 0
@@ -51,4 +51,4 @@ func _initialize() -> void:
 	for name in ["user_custom_level.json","user_custom_level_2.json"]:
 		check(Store.load_path("res://levels/"+name,false).ok, "original preserved map valid " + name)
 	print("STORAGE TESTS: ",checks-failures,"/",checks)
-	quit(1 if failures else 0)
+	finish_tests(1 if failures else 0)

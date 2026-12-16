@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 var checks = 0
 var failures = 0
 func _initialize(): call_deferred("run")
@@ -84,4 +84,4 @@ func run():
 	check(not hints[0].contains("Shift") and not hints[0].contains("先拉") and not hints[0].contains("先推"), "L9 first hint does not provide move sequence")
 	game.free()
 	print("MENUWARM V3.1 TESTS: ", checks - failures, "/", checks)
-	quit(1 if failures else 0)
+	finish_tests(1 if failures else 0)

@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 ## V7.12: window size follows the screen; F11 is a no-op where there is no real window.
 var checks = 0
 var failures = 0
@@ -39,4 +39,4 @@ func run():
 	print("WINDOW TESTS: %d checks, %d failures" % [checks, failures])
 	if failures == 0:
 		print("WINDOW SUITE PASSED")
-	quit(1 if failures else 0)
+	finish_tests(1 if failures else 0)

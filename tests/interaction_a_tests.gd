@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 # Interaction pass A: visible slider focus, value read-out, state label vs. M hint.
 # Keys go through the root viewport (real routing), not straight into a control.
 var checks := 0
@@ -108,4 +108,4 @@ func run():
 	check(game.audio_button.text == "音效：关" and music.muted == music_was, "level: M mutes effects only")
 	await press(KEY_M)
 	print("INTERACTION A TESTS: %d/%d" % [checks - failures, checks])
-	quit(1 if failures > 0 else 0)
+	finish_tests(1 if failures > 0 else 0)

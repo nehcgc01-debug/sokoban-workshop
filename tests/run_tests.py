@@ -1,5 +1,5 @@
 """Linux: python tests/run_tests.py /path/to/godot
-Imports clean ZIP resources first. Every engine error, failed exit, timeout or
+Imports clean ZIP resources first. Every engine error, ObjectDB leak, failed exit, timeout or
 missing suite completion marker fails the run. Saves use disposable directories.
 """
 import json, os, pathlib, re, shutil, subprocess, sys, tempfile
@@ -27,6 +27,8 @@ def checked_run(command, env=None, marker=None):
     result = subprocess.run(command, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180)
     print(result.stdout, end='', flush=True)
     plain = re.sub(r'\x1b\[[0-9;]*m', '', result.stdout)
+    if 'ObjectDB instances leaked at exit' in plain:
+        raise SystemExit(f'FAILED: ObjectDB instances leaked at exit ({command[-1]})')
     if result.returncode != 0 or re.search(r'(?m)^\s*(?:SCRIPT ERROR:|ERROR:|Parse Error:)', plain):
         raise SystemExit('FAILED: nonzero exit or engine error; not a passing test run.')
     if marker and marker not in plain:

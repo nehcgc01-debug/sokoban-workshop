@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 ## V7.9 creator loop: share codes, verified fingerprints, editor solvability check, paste import.
 const Store = preload("res://level_store.gd")
 const Catalog = preload("res://level_catalog.gd")
@@ -106,4 +106,4 @@ func run():
 	print("Creator suite: %d checks, %d failures" % [checks, failures])
 	if failures == 0:
 		print("CREATOR SUITE PASSED")
-	quit(1 if failures else 0)
+	finish_tests(1 if failures else 0)

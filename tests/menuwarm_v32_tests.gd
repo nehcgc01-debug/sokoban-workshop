@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 var checks := 0
 var failures := 0
 func _initialize(): call_deferred("run")
@@ -73,4 +73,4 @@ func run():
 	check(game._shortcut_text().contains("Shift"), "spent charge retains capability")
 	game.free()
 	print("MENUWARM V3.2 TESTS: ",checks-failures,"/",checks)
-	quit(1 if failures else 0)
+	finish_tests(1 if failures else 0)

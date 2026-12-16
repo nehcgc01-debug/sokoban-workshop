@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 ## MenuWarm v3: no draft, the player presses 离开工坊 (and keeps pressing / closing the window).
 ## Shutdown starts once, new sounds are refused, the real quit is replaced by GameState.quit_hook.
 var checks := 0
@@ -26,8 +26,7 @@ func run() -> void:
 		quits += 1
 		quit_times.append(Time.get_ticks_msec())
 	change_scene_to_file("res://main_menu.tscn")
-	# Let the menu settle first: the drain is a scene-tree timer, so a press made at the end of the
-	# long scene-loading frame would see that frame's delta and finish early (documented limitation).
+	# Let the menu settle before exercising repeated close requests.
 	await create_timer(0.3).timeout
 	for i in 5:
 		await process_frame
@@ -54,4 +53,4 @@ func run() -> void:
 	if not quit_times.is_empty():
 		check(quit_times[0] - t0 >= 90, "the quit came after the ~0.1 s drain, not at once (%d ms)" % (quit_times[0] - t0))
 	print("EXIT GUARD MENU TESTS: %d/%d" % [checks - failures, checks])
-	quit(1 if failures > 0 else 0)
+	finish_tests(1 if failures > 0 else 0)

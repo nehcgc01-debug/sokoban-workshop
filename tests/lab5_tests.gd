@@ -160,4 +160,4 @@ func run():
 	print("LAB5 TESTS: %d checks, %d failures" % [checks, failures])
 	if failures == 0:
 		print("LAB5 SUITE PASSED")
-	quit(1 if failures > 0 else 0)
+	finish_tests(1 if failures > 0 else 0)

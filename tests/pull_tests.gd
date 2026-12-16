@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 const Store = preload("res://level_store.gd")
 var checks = 0
 var failures = 0
@@ -81,4 +81,4 @@ func run() -> void:
 		game.queue_free()
 		await process_frame
 	print("PULL TESTS: ",checks-failures,"/",checks)
-	quit(1 if failures else 0)
+	finish_tests(1 if failures else 0)

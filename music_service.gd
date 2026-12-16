@@ -9,6 +9,7 @@ var player: AudioStreamPlayer
 var cue := -1
 var destination: AudioStreamPlayer
 var mix := {}
+var shutting_down := false
 const FADE_SECONDS = 1.25
 
 func _ready() -> void:
@@ -46,7 +47,7 @@ func _apply() -> void:
 		voice.stream_paused = muted or (voice == player and mix[voice] == 0.0)
 
 func select_letter(index: int) -> void:
-	if index == cue:
+	if shutting_down or index == cue:
 		return
 	if index == -1:
 		destination = player
@@ -77,8 +78,7 @@ func _process(delta: float) -> void:
 		else:
 			mix[voice] *= 1.0-ratio
 			if voice != player and mix[voice] <= 0.0:
-				voice.stop()
-				voice.stream = null
+				_stop_voice(voice)
 				voice.queue_free()
 				mix.erase(voice)
 	_apply()
@@ -107,9 +107,21 @@ func toggle_mute() -> void:
 func label_text() -> String:
 	return "音乐：关" if muted else "音乐：开"
 
-func _exit_tree() -> void:
-	for voice in mix:
-		if is_instance_valid(voice):
-			voice.stop()
-			voice.stream = null
+func _stop_voice(voice: AudioStreamPlayer) -> void:
+	# A retired crossfade voice may still be draining when the window closes.
+	AudioService.track_playback(voice)
+	voice.stop()
+	voice.stream = null
+
+func begin_shutdown() -> void:
+	if shutting_down:
+		return
+	shutting_down = true
+	set_process(false)
+	# Include dynamically added players, even outside the current crossfade.
+	for voice in find_children("*", "AudioStreamPlayer", true, false):
+		_stop_voice(voice)
 	mix.clear()
+
+func _exit_tree() -> void:
+	begin_shutdown()

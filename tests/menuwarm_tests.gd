@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 ## Menu UI experiment: the warm workshop main menu.
 ## Progress-driven layers, stable controls, separated sound/music rows, button states, map and editor round trips.
 const Progress = preload("res://progress_store.gd")
@@ -170,4 +170,4 @@ func run() -> void:
 	print("MENUWARM TESTS: %d/%d" % [checks - failures, checks])
 	if failures == 0:
 		print("MENUWARM SUITE PASSED")
-	quit(1 if failures > 0 else 0)
+	finish_tests(1 if failures > 0 else 0)

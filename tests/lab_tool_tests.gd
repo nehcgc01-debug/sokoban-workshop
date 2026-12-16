@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 ## Lab: tool crate rules, feedback, dead checks, file / share-code compatibility, editor support.
 const Store = preload("res://level_store.gd")
 const Catalog = preload("res://level_catalog.gd")
@@ -300,4 +300,4 @@ func run():
 	print("LAB TOOL TESTS: %d checks, %d failures" % [checks, failures])
 	if failures == 0:
 		print("LAB TOOL SUITE PASSED")
-	quit(1 if failures else 0)
+	finish_tests(1 if failures else 0)

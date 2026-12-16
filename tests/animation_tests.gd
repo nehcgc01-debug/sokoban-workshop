@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 var failures = 0
 var checks = 0
 func check(ok: bool, note: String) -> void:
@@ -50,4 +50,4 @@ func run() -> void:
 	game.queue_free()
 	await process_frame
 	print("ANIMATION TESTS: ",checks-failures,"/",checks)
-	quit(1 if failures else 0)
+	finish_tests(1 if failures else 0)

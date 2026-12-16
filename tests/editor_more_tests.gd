@@ -1,11 +1,11 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 var checks = 0
 func _initialize() -> void: call_deferred("run_tests")
 func check(condition: bool, message: String) -> void:
 	checks += 1
 	if not condition:
 		push_error("FAIL: " + message)
-		quit(1)
+		finish_tests(1)
 		assert(condition, message)
 	print("PASS ", message)
 func run_tests() -> void:
@@ -41,4 +41,4 @@ func run_tests() -> void:
 	editor._preview()
 	check(editor.error_dialog.visible and root.get_node("GameState").preview_data.is_empty(), "invalid preview blocked without scene change")
 	print("MORE EDITOR TESTS PASSED: ", checks)
-	quit(0)
+	finish_tests(0)

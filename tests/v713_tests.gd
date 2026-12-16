@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 ## V7.13: review fixes (draft origin kept across restores, re-ask after a failed discard,
 ## visible auto-protection failure) and editor undo / redo.
 const Recovery = preload("res://draft_recovery.gd")
@@ -181,4 +181,4 @@ func run():
 	print("V7.13 TESTS: %d checks, %d failures" % [checks, failures])
 	if failures == 0:
 		print("V713 SUITE PASSED")
-	quit(1 if failures else 0)
+	finish_tests(1 if failures else 0)

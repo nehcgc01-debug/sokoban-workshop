@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 const Catalog = preload("res://level_catalog.gd")
 const Progress = preload("res://progress_store.gd")
 var checks = 0
@@ -54,4 +54,4 @@ func run():
 		await process_frame
 		await process_frame
 	print("BLIND PREP TESTS: ", checks - failures, "/", checks)
-	quit(1 if failures else 0)
+	finish_tests(1 if failures else 0)

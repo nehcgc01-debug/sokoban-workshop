@@ -1,10 +1,10 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 var count = 0
 func check(value: bool, description: String) -> void:
 	count += 1
 	if not value:
 		push_error(description)
-		quit(1)
+		finish_tests(1)
 	else: print("PASS ", description)
 func _initialize() -> void:
 	call_deferred("run_tests")
@@ -33,4 +33,4 @@ func run_tests() -> void:
 	current_scene.restart_level()
 	check(not current_scene.next_button.visible and current_scene.moves == 0, "restart resets victory CTA")
 	print("PRODUCT TESTS: ", count)
-	quit(0)
+	finish_tests(0)

@@ -17,6 +17,7 @@ var next_voice = 0
 var played_count = 0
 var last_sound = ""
 var shutting_down = false
+var _playbacks: Array[WeakRef] = []
 
 func _ready() -> void:
 	for effect in ["push", "goal", "win"]:
@@ -90,6 +91,7 @@ func play_effect(effect: String) -> bool:
 	next_voice = (next_voice + 1) % players.size()
 	player.stream = streams[effect]
 	player.play()
+	track_playback(player)
 	played_count += 1
 	last_sound = effect
 	return true
@@ -125,6 +127,23 @@ func _synthesize(effect: String) -> AudioStreamWAV:
 	stream.stereo = false
 	stream.data = bytes
 	return stream
+
+## The mixer can still own a playback after a voice is stopped or reused.
+## Keep only weak references and prune expired entries during play as well.
+func track_playback(voice: AudioStreamPlayer) -> void:
+	if OS.has_feature("web") or not voice.has_stream_playback():
+		return
+	_prune_playbacks()
+	_playbacks.append(weakref(voice.get_stream_playback()))
+
+func _prune_playbacks() -> void:
+	for i in range(_playbacks.size() - 1, -1, -1):
+		if _playbacks[i].get_ref() == null:
+			_playbacks.remove_at(i)
+
+func has_pending_playbacks() -> bool:
+	_prune_playbacks()
+	return not _playbacks.is_empty()
 
 ## Release active playback before the autoload leaves the tree.
 func begin_shutdown() -> void:

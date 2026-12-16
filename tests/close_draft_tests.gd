@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_tree.gd"
 const Recovery=preload("res://draft_recovery.gd")
 var checks=0
 func _initialize(): call_deferred("run")
@@ -6,7 +6,7 @@ func check(ok:bool,label:String):
 	checks+=1
 	if not ok:
 		push_error(label)
-		quit(1)
+		finish_tests(1)
 		assert(ok,label)
 	print("PASS ",label)
 func run():
@@ -73,4 +73,4 @@ func run():
 	check(e.share_edit.text=="KURO0-example" and e.share_note.text.contains("未能确认"),"manual copy fallback exposes complete code without false success")
 	current_scene=null;e.queue_free();await process_frame
 	print("CLOSE DRAFT TESTS: ",checks,"/",checks)
-	quit()
+	finish_tests()

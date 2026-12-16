@@ -253,7 +253,7 @@ func run():
 	print("LAB3 TESTS: %d checks, %d failures" % [checks, failures])
 	if failures == 0:
 		print("LAB3 SUITE PASSED")
-	quit(1 if failures > 0 else 0)
+	finish_tests(1 if failures > 0 else 0)
 
 func key_event(code: int) -> InputEventKey:
 	var e = InputEventKey.new()
