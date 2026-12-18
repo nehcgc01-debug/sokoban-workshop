@@ -1,6 +1,7 @@
 // Lab: tool-crate map on the Web build. Keyboard only. Usage like web_smoke.js.
 const { chromium } = require('playwright');
 const fs = require('fs');
+const { readUserFile } = require('./storage');
 const PAGE = process.argv[2] || 'http://127.0.0.1:8765/index.html';
 const OUT = process.argv[3] || 'web_lab_out';
 fs.mkdirSync(OUT, { recursive: true });
@@ -28,7 +29,7 @@ const rec = (ok, n, d = '') => { results.push({ ok, name: n, detail: d }); conso
   await shift('ArrowRight');
   await page.waitForTimeout(800);
   await page.screenshot({ path: `${OUT}/l03_T1_win.png` });
-  const prog = await page.evaluate(() => localStorage.getItem('kuro_sukobann_lab6:user://progress.cfg') || '');
+  const prog = (await readUserFile(page, 'progress.cfg')) || '';
   rec(/(^|\n)12=8/.test(prog), 'T1 solved in 8 moves on the Web and recorded', prog.replace(/\n/g, ' '));
   // editor: paste a KUROT code, check it, copy it back
   await key('Escape', 1500);

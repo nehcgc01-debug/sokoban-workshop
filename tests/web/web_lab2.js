@@ -1,12 +1,12 @@
 // Lab 2 on the Web build (single-threaded): the warm loop survives a reload, and a heavy custom map
 // does not freeze the page when a test play starts. Keyboard only. Usage like web_smoke.js.
-// Optional 4th argument: localStorage prefix (default kuro_sukobann_lab6:), so the same script can
+// Optional 4th argument: localStorage prefix (defaults to web_mirror.gd), so the same script can
 // measure the previous build for comparison.
 const { chromium } = require('playwright');
 const fs = require('fs');
+const { readUserFile } = require('./storage');
 const PAGE = process.argv[2] || 'http://127.0.0.1:8765/index.html';
 const OUT = process.argv[3] || 'web_lab2_out';
-const PREFIX = process.argv[4] || 'kuro_sukobann_lab6:';
 const HEAVY = 'KUROT2-OOOWOOO/OOWGWOO/OOOWOOO/OBOBOBO/OGOOOGO/POOOOOO-1DA7F9';
 fs.mkdirSync(OUT, { recursive: true });
 const results = [];
@@ -30,13 +30,13 @@ const rec = (ok, n, d = '') => { results.push({ ok, name: n, detail: d }); conso
   await shift('ArrowRight');
   await page.waitForTimeout(1200);
   await page.screenshot({ path: `${OUT}/w02_T1_lamp_lit.png` });
-  const prog = await page.evaluate(p => localStorage.getItem(p + 'user://progress.cfg') || '', PREFIX);
+  const prog = (await readUserFile(page, 'progress.cfg')) || '';
   rec(/12=8/.test(prog), 'T1 solved on the Web build; the record that lights the rest corner is stored', prog.replace(/\n/g, ' '));
   await key('Escape', 2500);
   await page.screenshot({ path: `${OUT}/w03_menu_corner_1.png` });
   await page.reload(); await page.waitForTimeout(7000); await page.mouse.click(5, 5);
   await page.screenshot({ path: `${OUT}/w04_menu_after_reload.png` });
-  const prog2 = await page.evaluate(p => localStorage.getItem(p + 'user://progress.cfg') || '', PREFIX);
+  const prog2 = (await readUserFile(page, 'progress.cfg')) || '';
   rec(/12=8/.test(prog2), 'after a page reload the record (and with it the lamp in the corner) is still there');
   // heavy custom map: paste in the editor, start a test play, watch the frame gaps
   await key('ArrowDown'); await key('Enter', 1800);

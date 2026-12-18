@@ -5,6 +5,7 @@
 // 3. Esc -> Tab -> Enter discards it; it does not come back after a reload
 const { chromium } = require('playwright');
 const fs = require('fs');
+const { readUserFile } = require('./storage');
 const PAGE = process.argv[2] || 'http://127.0.0.1:8765/index.html';
 const OUT = process.argv[3] || 'web_draft_out';
 fs.mkdirSync(OUT, { recursive: true });
@@ -20,7 +21,7 @@ const cell = (c, r) => [48 + 68 * c + 34, 142 + 68 * r + 34];
   watch(page);
   const key = async (k, w = 300) => { await page.keyboard.press(k); await page.waitForTimeout(w); };
   const boot = async () => { await page.goto(PAGE); await page.waitForTimeout(7000); await page.mouse.click(5, 5); await page.waitForTimeout(300); };
-  const draft = () => page.evaluate(() => localStorage.getItem('kuro_sukobann_lab6:user://editor_recovery.json'));
+  const draft = () => readUserFile(page, 'editor_recovery.json');
   const paint = async cells => { for (const [c, r] of cells) { const [x, y] = cell(c, r); await page.mouse.click(x, y); await page.waitForTimeout(150); } };
   const openEditor = async () => { await key('ArrowDown'); await key('Enter', 1800); };
 

@@ -8,6 +8,7 @@
 // Screenshots of every step are written to out_dir for a human to look at.
 const { chromium } = require('playwright');
 const fs = require('fs');
+const { readUserFile } = require('./storage');
 const PAGE = process.argv[2] || 'http://127.0.0.1:8765/index.html';
 const OUT = process.argv[3] || 'web_smoke_out';
 fs.mkdirSync(OUT, { recursive: true });
@@ -84,7 +85,7 @@ async function idbProgress(page) {
   await shot(page, 'w03_map_after_reload');
   await press(page, 'Escape', 1000);
 
-  // 3. web menu has no quit button: 开始游戏, 关卡编辑器 only (editor is the 2nd button)
+  // 3. the editor is the second menu button on the Web
   await press(page, 'ArrowDown', 300);   // 开始游戏 -> 关卡编辑器 (no 离开工坊 on Web)
   await press(page, 'Enter', 1800);
   await shot(page, 'w04_editor_via_keys');
@@ -136,6 +137,8 @@ async function idbProgress(page) {
   await page.keyboard.press('Control+Shift+P'); await page.waitForTimeout(800);
   await press(page, 'Enter', 800);              // close the info dialog
   await press(page, 'Enter', 1300);             // 开始游戏
+  // With all 11 main levels cleared the map opens on T1, three rows below level 1.
+  for (let i = 0; i < 3; i++) await press(page, 'ArrowUp', 300);
   await press(page, 'Enter', 1300);             // level 1
   await play(page, 'RRR');
   await page.waitForTimeout(400);
@@ -150,9 +153,9 @@ async function idbProgress(page) {
   await shot(page, 'w14_playtest_exported');
 
   // 10. volume setting survives a reload (slider is not keyboard-reachable in this test: use the mouse)
-  await page.mouse.click(312 + 140 * 0.25, 626); await page.waitForTimeout(600);
+  await page.mouse.click(290 + 105 * 0.25, 589 + 12); await page.waitForTimeout(600);
   await page.reload(); await page.waitForTimeout(7000);
-  const settings = await page.evaluate(() => localStorage.getItem('kuro_sukobann_lab6:user://settings.cfg') || '');
+  const settings = (await readUserFile(page, 'settings.cfg')) || '';
   record(/volume=0\.[23]/.test(settings), 'volume setting is saved on Web', settings.replace(/\n/g, ' '));
   await shot(page, 'w15_menu_after_volume_reload');
 
